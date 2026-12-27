@@ -5,7 +5,6 @@ import { build } from "esbuild";
 
 const BUILD_IDENTITY_PATHS = [
   "src",
-  "native",
   "scripts",
   "profile-src",
   "com.todd.streamdeckcodex.sdPlugin/manifest.json",

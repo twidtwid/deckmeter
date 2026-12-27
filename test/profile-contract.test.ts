@@ -1,108 +1,136 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { assertProfileContract } from "./helpers/profile-key-contract.js";
 
-const contractPath = resolve("profile-src/profile-contract.json");
-const contract = JSON.parse(readFileSync(contractPath, "utf8")) as unknown;
-const behaviors = new Set([
-  "agent",
-  "command",
-  "approval",
-  "usage",
-  "context",
-  "keycap",
-]);
-const targets = new Set(["focused", "global", "display"]);
+type Action = {
+  ActionID: string;
+  UUID: string;
+  Settings: Record<string, unknown>;
+};
+const read = (...path: string[]) =>
+  JSON.parse(
+    readFileSync(resolve("profile-src", ...path, "manifest.json"), "utf8"),
+  );
+const { Actions: catalog } = JSON.parse(
+  readFileSync("com.todd.streamdeckcodex.sdPlugin/manifest.json", "utf8"),
+) as { Actions: { UUID: string; VisibleInActionsList?: boolean }[] };
 
-type ContractKey = {
-  position: string;
-  actionId: string;
-  label: string;
-  name: string;
-  uuid: string;
-  settings: Record<string, unknown>;
-  behavior: string;
-  target: string;
-  icon: string | null;
-};
-type ContractPage = {
-  id: string;
-  name: string;
-  slug: string;
-  dimensions: { columns: number; rows: number; emptyPositions: string[] };
-  visual: {
-    liveOcrAnchors: string[];
-    requiredLiveAnchors: number;
-    requiresLivePercent: boolean;
-  };
-  keys: ContractKey[];
-};
-type ProfileContract = {
-  profile: { name: string; preconfiguredName: string };
-  pages: ContractPage[];
-};
-
-function parseContract(value: unknown): ProfileContract {
-  if (!value || typeof value !== "object")
-    throw new Error("Contract is not an object.");
-  const parsed = value as Partial<ProfileContract>;
-  if (!parsed.profile || !Array.isArray(parsed.pages))
-    throw new Error("Contract is missing profile/pages.");
-  for (const page of parsed.pages) {
-    if (!page || typeof page !== "object" || !Array.isArray(page.keys))
-      throw new Error("Contract page is invalid.");
-    if (!page.dimensions || !page.visual)
-      throw new Error("Contract page metadata is missing.");
-    for (const key of page.keys) {
-      if (!key || typeof key !== "object" || !key.settings)
-        throw new Error("Contract key is invalid.");
-    }
-  }
-  return parsed as ProfileContract;
+/** Every visible page of a bundled profile, as position → action name. */
+function pages(archive: string, type = "Keypad") {
+  const { Pages } = read(archive);
+  return (Pages.Pages as string[]).map((id) => {
+    const { Controllers } = read(archive, "Profiles", id);
+    return (
+      Controllers as { Type: string; Actions: Record<string, Action> }[]
+    ).find(({ Type }) => Type === type)!.Actions;
+  });
 }
+const names = (page: Record<string, Action>) =>
+  Object.fromEntries(
+    Object.entries(page).map(([position, { UUID, Settings }]) => [
+      position,
+      Settings["pool"] ?? UUID.replace("com.todd.streamdeckcodex.", ""),
+    ]),
+  );
+/** Rows of a page. Each column is one app. */
+const at = (rows: string[][]) =>
+  Object.fromEntries(
+    rows.flatMap((row, y) => row.map((id, x) => [`${x},${y}`, id])),
+  );
+const FOUR_COLUMNS = at([
+  ["claude-weekly", "codex-weekly", "gemini", "openrouter-usage"],
+  ["claude-context", "codex-context", "agy-3p", "dayward"],
+]);
+const FULL_EIGHT = at([
+  ["claude-weekly", "codex-weekly", "gemini", "openrouter-usage"],
+  ["claude-context", "codex-context", "agy-3p", "health"],
+]);
+const DIAL_POOLS = ["claude", "codex", "gemini", "openrouter"];
+const DEVICES = ["plus", "neo", "stream-deck", "xl", "mini", "galleon"].map(
+  (slug) => `streamdeckcodex-${slug}`,
+);
 
-describe("neutral 50-key profile contract", () => {
-  it("is complete, unique, and registry-backed", () => {
-    const profile = parseContract(contract);
-    expect(profile.pages).toHaveLength(7);
-    expect(profile.pages.map((page) => page.keys.length)).toEqual([
-      8, 8, 8, 8, 8, 5, 5,
+describe("bundled profiles", () => {
+  it.each(["plus", "neo"])(
+    "give %s one column for each app with Dayward bottom-right",
+    (slug) => {
+      expect(pages(`streamdeckcodex-${slug}`).map(names)).toEqual([
+        FOUR_COLUMNS,
+      ]);
+    },
+  );
+
+  it.each([
+    ["stream-deck", "4,2"],
+    ["xl", "7,3"],
+  ])(
+    "give %s all eight meters plus Dayward at bottom-right %s",
+    (slug, pos) => {
+      expect(pages(`streamdeckcodex-${slug}`).map(names)).toEqual([
+        { ...FULL_EIGHT, [pos]: "dayward" },
+      ]);
+    },
+  );
+
+  it("give Mini one page of five meters plus Dayward bottom-right (no OpenRouter)", () => {
+    expect(pages("streamdeckcodex-mini").map(names)).toEqual([
+      at([
+        ["claude-weekly", "codex-weekly", "gemini"],
+        ["claude-context", "codex-context", "dayward"],
+      ]),
     ]);
-    const keys = profile.pages.flatMap((page, index) =>
-      page.keys.map((key) => ({ ...key, page: index + 1 })),
-    );
-    expect(keys).toHaveLength(50);
-    expect(new Set(profile.pages.map((page) => page.id)).size).toBe(7);
-    expect(new Set(keys.map((key) => `${key.page}:${key.position}`)).size).toBe(
-      50,
-    );
-    expect(new Set(keys.map((key) => key.actionId)).size).toBe(50);
-    for (const page of profile.pages) {
-      expect(page.dimensions.columns).toBe(4);
-      expect(page.dimensions.rows).toBe(2);
-      expect(new Set(page.dimensions.emptyPositions).size).toBe(
-        page.dimensions.emptyPositions.length,
-      );
-      expect(page.keys.length + page.dimensions.emptyPositions.length).toBe(8);
-      expect(page.visual.liveOcrAnchors.length).toBeGreaterThanOrEqual(
-        page.visual.requiredLiveAnchors,
-      );
-    }
-    for (const key of keys) {
-      expect(behaviors.has(key.behavior)).toBe(true);
-      expect(targets.has(key.target)).toBe(true);
-      expect(key.name).toBe(
-        key.settings.description
-          ? `${key.label} — ${key.settings.description}`
-          : key.label,
-      );
+  });
+
+  it("give the Galleon a 3x3 grid with Dayward bottom-right and leave row four open", () => {
+    expect(pages("streamdeckcodex-galleon").map(names)).toEqual([
+      at([
+        ["claude-weekly", "codex-weekly", "gemini"],
+        ["claude-context", "codex-context", "agy-3p"],
+        ["openrouter-usage", "health", "dayward"],
+      ]),
+    ]);
+  });
+
+  it.each([
+    ["plus", at([DIAL_POOLS])],
+    ["galleon", at([DIAL_POOLS.slice(0, 2), DIAL_POOLS.slice(2)])],
+  ])("give %s four quota dials in the order of the columns", (slug, dials) => {
+    const [page] = pages(`streamdeckcodex-${slug}`, "Encoder");
+    expect(names(page!)).toEqual(dials);
+    for (const { UUID } of Object.values(page!))
+      expect(UUID).toBe("com.todd.streamdeckcodex.quota-dial");
+  });
+
+  it("never reuse a page ID from before the columns", () => {
+    // Stream Deck 8.0 restored a backup after a page in use lost actions.
+    for (const archive of DEVICES) {
+      const { Pages } = read(archive);
+      for (const id of [...Pages.Pages, Pages.Default])
+        expect(id).not.toMatch(
+          /^(137a2933|23dd244f|5bfeb414|cc3223e5|b234c85c|d51f9d77|BC456B61|EF2D8260|f70fbcd5|feb4f9e7|15d02371|8db37976)/i,
+        );
     }
   });
 
-  it("matches the generated Stream Deck + pages and the action registries", () => {
-    // The shared helper owns the contract-to-profile and registry mapping so
-    // no other test re-walks the seven pages.
-    assertProfileContract();
+  it("use only actions people can add, each with its own ID", () => {
+    const offered = new Set(
+      catalog
+        .filter(({ VisibleInActionsList }) => VisibleInActionsList !== false)
+        .map(({ UUID }) => UUID),
+    );
+    for (const archive of DEVICES) {
+      const actions = pages(archive).flatMap((page) => Object.values(page));
+      expect(actions.every(({ UUID }) => offered.has(UUID))).toBe(true);
+      expect(new Set(actions.map(({ ActionID }) => ActionID)).size).toBe(
+        archive.endsWith("mini")
+          ? 6
+          : archive.endsWith("plus") || archive.endsWith("neo")
+            ? 8
+            : 9,
+      );
+      const { Pages } = read(archive);
+      expect(Pages.Current).toBe(Pages.Pages[0]);
+      expect(Pages.Pages).not.toContain(Pages.Default);
+    }
   });
 });

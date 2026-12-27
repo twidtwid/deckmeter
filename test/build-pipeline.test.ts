@@ -17,18 +17,17 @@ const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
 };
 const manifest = JSON.parse(
   readFileSync("com.todd.streamdeckcodex.sdPlugin/manifest.json", "utf8"),
-) as { Version: string; OS: { Platform: string; MinimumVersion: string }[] };
+) as { Version: string };
 const temporaryRoots: string[] = [];
 
 // Every generator that `generated:check` covers, enumerated directly so the
 // test cannot silently skip one behind an `&&` inside an npm script string.
 const GENERATORS = [
-  "scripts/generate-lucide-paths.mjs",
   "scripts/generate-static-icons.mjs",
-  "scripts/generate-wordmark-paths.mjs",
   "scripts/generate-bundled-licenses.mjs",
   "scripts/generate-profile.mjs",
   "scripts/generate-keypad-profiles.mjs",
+  "scripts/generate-marketplace-media.mjs",
 ];
 
 afterEach(() => {
@@ -50,31 +49,6 @@ describe("non-repeating check pipeline", () => {
     );
     expect(match).not.toBeNull();
     expect(manifest.Version).toBe(`${match![1]}.${match![2] ?? "0"}`);
-  });
-
-  it("ships a helper compatible with the manifest minimum on both Mac architectures", () => {
-    const minimum = manifest.OS.find(
-      (os) => os.Platform === "mac",
-    )!.MinimumVersion;
-    const helper = "com.todd.streamdeckcodex.sdPlugin/bin/codex-ui-control";
-    for (const arch of ["arm64", "x86_64"]) {
-      const result = spawnSync("otool", ["-arch", arch, "-l", helper], {
-        encoding: "utf8",
-      });
-      expect(result.status, result.stderr).toBe(0);
-      const minOS = result.stdout.match(/\bminos\s+([\d.]+)/)?.[1];
-      expect(minOS, arch).toBeDefined();
-      expect(Number(minOS), arch).toBe(Number(minimum));
-    }
-  });
-
-  it("builds the native helper exactly once per check", () => {
-    // `pretest` owns the native build, so `check` must reach it through
-    // `npm test` and never call the build a second time itself.
-    expect(packageJson.scripts.pretest).toBe("npm run native:build");
-    expect(packageJson.scripts.check).toContain("npm test");
-    expect(packageJson.scripts.check).not.toContain("native:build");
-    expect(packageJson.scripts["test:unit"]).toBeUndefined();
   });
 
   it("accepts every generated artifact without rewriting it", () => {
@@ -141,6 +115,7 @@ describe("non-repeating check pipeline", () => {
       "streamdeckcodex-stream-deck",
       "streamdeckcodex-xl",
       "streamdeckcodex-neo",
+      "streamdeckcodex-galleon",
     ]) {
       cpSync(resolve("profile-src", device), join(keypadRoot, device), {
         recursive: true,
@@ -160,15 +135,12 @@ describe("non-repeating check pipeline", () => {
       environment: { STREAMDECK_KEYPAD_PROFILE_ROOT: keypadRoot },
     });
 
-    const lucideDestination = copyAndCorrupt(
-      temporary,
-      "lucide-paths.ts",
-      "src/lib/lucide-paths.ts",
-    );
+    const mediaRecord = join(temporary, "drawn.json");
+    writeFileSync(mediaRecord, "{}\n");
     assertCheckDoesNotWrite({
-      script: "scripts/generate-lucide-paths.mjs",
-      destination: lucideDestination,
-      environment: { STREAMDECK_LUCIDE_DESTINATION: lucideDestination },
+      script: "scripts/generate-marketplace-media.mjs",
+      destination: mediaRecord,
+      environment: { STREAMDECK_MEDIA_RECORD: mediaRecord },
     });
 
     const staticIconRoot = join(temporary, "static-icons");
@@ -185,26 +157,8 @@ describe("non-repeating check pipeline", () => {
       destination: staleStaticIcon,
       environment: { STREAMDECK_STATIC_ICON_ROOT: staticIconRoot },
     });
-
-    const wordmarkDestination = copyAndCorrupt(
-      temporary,
-      "wordmark-paths.ts",
-      "src/lib/wordmark-paths.ts",
-    );
-    assertCheckDoesNotWrite({
-      script: "scripts/generate-wordmark-paths.mjs",
-      destination: wordmarkDestination,
-      environment: { STREAMDECK_WORDMARK_DESTINATION: wordmarkDestination },
-    });
   });
 });
-
-function copyAndCorrupt(temporary: string, name: string, source: string) {
-  const destination = join(temporary, name);
-  const content = readFileSync(resolve(source), "utf8");
-  writeFileSync(destination, `${content}\n// deliberately stale\n`);
-  return destination;
-}
 
 function assertCheckDoesNotWrite({
   script,

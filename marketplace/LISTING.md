@@ -3,49 +3,63 @@
 ## Product
 
 - **Name:** DeckMeter
-- **Subtitle:** Usage, context and permissions for Claude Code, Codex and Antigravity
-- **Price:** $4.20 for the signed one-click Marketplace installer
+- **Subtitle:** Usage and context meters for Claude Code, Codex, Antigravity and OpenRouter
+- **Price:** Free
+- **Status:** Queued for January 2027, when Elgato review reopens
 - **Type:** Stream Deck plugin · Development
-- **Requirements:** macOS 13+, Stream Deck App 7.1+, one supported desktop app
+- **Requirements:** macOS 13+, Stream Deck App 7.1+, and at least one supported app
 - **Language:** English
-- **Profiles:** Stream Deck, Mini, Neo, XL and Stream Deck +
-- **Dials:** Stream Deck + only
+- **Profiles:** Stream Deck, Mini, Neo, XL, Stream Deck + and Corsair Galleon 100 SD
+- **Dials:** Stream Deck + and Corsair Galleon 100 SD
 
 ## Description
 
-Check your quota, context and permission mode without leaving your conversation.
+See how much usage and context you have left, without leaving your work.
 
-- **Claude Code · peach** — Press Claude Left to see reset credits. Refresh
-  context from the Code tab and switch modes in the permission menu.
-- **Codex · cyan** — Check weekly capacity and resets. Press Codex Context
-  for token counts when available. Change permissions in the selected Codex chat.
-- **Antigravity · violet** — Step through each model group's weekly and
-  five-hour limits. Check context in the last conversation you viewed.
-  Cycle through the presets your composer offers.
+- **Claude Code · peach** — Weekly and five-hour limits, and the context left in
+  your terminal session.
+- **Codex · cyan** — Your limits, and the context of the open chat or your newest
+  terminal session.
+- **Antigravity · violet** — Limits for Gemini and for Claude in Antigravity.
+- **OpenRouter · blue** — Your balance, and what you spent today, this week and
+  this month.
 
-Start with an editable Claude Code and Codex profile or place keys yourself.
-Drag the three Antigravity keys from the action list. Stream Deck + dials
-let you preview and apply model and effort choices in supported Claude Code
-and Codex sessions.
+Press a key to step through its limits. If there is only one, a press shows when
+it resets. On Stream Deck + and Galleon, turn a dial to choose
+an app and press it for the next limit. A key shows the age of an old reading.
+If something needs you, it says what: SIGN IN, NO CLI or NO KEY.
 
-Sign in to your desktop app and grant macOS Accessibility once for desktop
-controls. Antigravity usage and context use read-only calls to its local
-daemon. Its permission key operates the composer menu. DeckMeter runs on
-your Mac without telemetry or API keys. Your desktop apps still connect to
-their providers.
+Start with the included one-page profile, or place keys yourself.
+
+**What you need.** Codex: use it on this Mac. Antigravity: install the `agy`
+command and sign in. Claude Code: install a small status line hook with one
+Terminal command, and use Claude Code in a terminal with a subscription. Claude
+Desktop alone is not enough. The hook command needs Node 24. OpenRouter: save an
+API key in a private file.
+
+DeckMeter needs no macOS permission and sends no telemetry. It asks Google for
+Antigravity usage through `agy`, and OpenRouter for your balance if you save a
+key. If you choose to show another machine's usage, it asks that machine too.
+Everything else, and all context, comes from files on your Mac. DeckMeter shows
+meters only; it does not control your apps.
 
 Formerly Stream Deck Codex. The code and installer are free on GitHub.
 
-DeckMeter is independent of Anthropic, OpenAI, Google, Elgato and Corsair.
+DeckMeter is independent of Anthropic, OpenAI, Google, OpenRouter, Elgato and
+Corsair.
 
-## DeckMeter v0.3.3
+## DeckMeter v0.6.0
 
-- Updated all 18 tooltips to identify the app, key or dial, and what a press does.
-- Added a Stream Deck 8.0 setup guide for a three-app layout. Set each Approval Mode key’s app in the inspector.
-- Tested on Corsair Galleon 100 SD, Stream Deck + and Stream Deck Mini. Place actions manually on the Galleon.
-- The Reasoning dial follows the exact Codex model version and shows N/A when effort is fixed.
-- Install the optional macOS 26 Codex usage agent with one Terminal command.
-- Existing profiles keep their action IDs and settings.
+It was too hard to keep up with fragile app scraping and automation. We removed
+desktop controls so we could focus on reliable usage and context meters.
+
+- **Removed:** permission, model and effort controls, commands, workflows,
+  push-to-talk, reset credits and Antigravity Context. Old keys show RETIRED.
+- No macOS Accessibility permission, helper program or background job.
+- Claude usage and context now need the hook and a terminal session.
+- New: OpenRouter balance and spend, Quota Dial, reset times, one-page profiles
+  and a command line.
+- Optional: show the usage of another machine that you run.
 
 ## Additional links
 

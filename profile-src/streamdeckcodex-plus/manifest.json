@@ -1,20 +1,12 @@
 {
   "Device": { "Model": "20GBD9901", "UUID": "" },
   "InstalledByPluginUUID": "com.todd.streamdeckcodex",
-  "Name": "Codex Companion",
+  "Name": "DeckMeter",
   "Pages": {
-    "Current": "0D4C7F4C-666D-46B1-A787-7F2ABE2E12F0",
-    "Default": "EF2D8260-4379-4B8F-B6C4-4F4881FBC856",
-    "Pages": [
-      "0D4C7F4C-666D-46B1-A787-7F2ABE2E12F0",
-      "95B6205B-6011-4D73-8C91-B78957110300",
-      "KEYCAPS-1",
-      "KEYCAPS-2",
-      "KEYCAPS-3",
-      "KEYCAPS-4",
-      "KEYCAPS-5"
-    ]
+    "Current": "129E0999-C707-5D86-9299-D04805058D6A",
+    "Default": "7C203755-ADFD-5979-A076-1AE81B64D28B",
+    "Pages": ["129E0999-C707-5D86-9299-D04805058D6A"]
   },
-  "PreconfiguredName": "Codex Companion",
+  "PreconfiguredName": "DeckMeter",
   "Version": "3.0"
 }

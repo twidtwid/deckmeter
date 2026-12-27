@@ -17,34 +17,59 @@ const configuration = JSON.parse(
   await readFile(join(root, "profile-src", "keypad-profiles.json"), "utf8"),
 );
 
-const pageGroups = [
-  contract.pages[1],
-  contract.pages[0],
-  ...contract.pages.slice(2),
-];
-
 for (const device of configuration.devices) {
   await generateDeviceProfile(device);
 }
 
 console.log(
-  `${check ? "Checked" : "Generated"} ${configuration.devices.length} keypad-only profile sources.`,
+  `${check ? "Checked" : "Generated"} ${configuration.devices.length} device profile sources.`,
 );
 
 async function generateDeviceProfile(device) {
+  const defaultDials = device.dials ? [{ Actions: null, Type: "Encoder" }] : [];
+  const pageDials = (pageId) =>
+    device.encoders
+      ? [
+          {
+            Actions: Object.fromEntries(
+              device.encoders.map((dial, index) => [
+                positionFor(
+                  index,
+                  device.encoderColumns ?? device.encoders.length,
+                ),
+                {
+                  ActionID: deterministicUuid(
+                    `${device.slug}:${pageId}:dial-${index + 1}`,
+                  ),
+                  LinkedTitle: false,
+                  Name: dial.name,
+                  Resources: null,
+                  Settings: dial.settings,
+                  State: 0,
+                  States: [{ Image: "", TitleAlignment: "bottom" }],
+                  UUID: dial.uuid,
+                },
+              ]),
+            ),
+            Type: "Encoder",
+          },
+        ]
+      : defaultDials;
   const sourceRoot = join(keypadRoot, device.archiveName);
   const pages = createPages(device);
-  const defaultPageId = deterministicUuid(`${device.slug}:default`);
+  const defaultPageId = deterministicUuid(
+    `${device.slug}:${contract.pages[0].id}:default`,
+  );
   const rootManifest = {
     Device: { Model: device.model, UUID: "" },
     InstalledByPluginUUID: "com.todd.streamdeckcodex",
-    Name: `Codex Companion — ${device.name}`,
+    Name: `DeckMeter — ${device.name}`,
     Pages: {
       Current: pages[0].id,
       Default: defaultPageId,
       Pages: pages.map((page) => page.id),
     },
-    PreconfiguredName: `Codex Companion — ${device.name}`,
+    PreconfiguredName: `DeckMeter — ${device.name}`,
     Version: "3.0",
   };
 
@@ -52,7 +77,7 @@ async function generateDeviceProfile(device) {
   await writeExpected(
     join(sourceRoot, "Profiles", defaultPageId, "manifest.json"),
     {
-      Controllers: [{ Actions: null, Type: "Keypad" }],
+      Controllers: [{ Actions: null, Type: "Keypad" }, ...defaultDials],
       Icon: "",
       Name: "",
     },
@@ -65,7 +90,7 @@ async function generateDeviceProfile(device) {
           {
             Actions: Object.fromEntries(
               page.keys.map((key, index) => [
-                positionFor(index, device.columns),
+                key.position ?? positionFor(index, page.columns),
                 {
                   ActionID: deterministicUuid(
                     `${device.slug}:${page.id}:${key.actionId}`,
@@ -82,6 +107,7 @@ async function generateDeviceProfile(device) {
             ),
             Type: "Keypad",
           },
+          ...pageDials(page.id),
         ],
         Icon: "",
         Name: page.name,
@@ -92,12 +118,27 @@ async function generateDeviceProfile(device) {
 
 function createPages(device) {
   const capacity = device.columns * device.rows;
-  return pageGroups.flatMap((group) => {
+  // A device with room for more keys lists its own; others share the contract.
+  const groups = device.keys
+    ? [
+        {
+          ...contract.pages[0],
+          columns: device.columns,
+          keys: device.keys.map((key, index) => ({
+            ...key,
+            actionId: `key-${index + 1}`,
+          })),
+        },
+      ]
+    : contract.pages;
+  return groups.flatMap((group) => {
     const chunkCount = Math.ceil(group.keys.length / capacity);
     return Array.from({ length: chunkCount }, (_, chunkIndex) => {
       const number = chunkIndex + 1;
       return {
         id: deterministicUuid(`${device.slug}:${group.id}:${number}`),
+        // One app per column. A wider device leaves its other columns open.
+        columns: group.columns,
         keys: group.keys.slice(chunkIndex * capacity, number * capacity),
         name:
           chunkCount === 1

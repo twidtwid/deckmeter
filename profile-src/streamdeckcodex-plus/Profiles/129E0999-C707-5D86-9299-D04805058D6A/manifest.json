@@ -1,0 +1,136 @@
+{
+  "Controllers": [
+    {
+      "Actions": {
+        "0,0": {
+          "ActionID": "E91E5B3D-BC8C-57DF-97E9-31CFC63A7845",
+          "LinkedTitle": false,
+          "Name": "Claude Left",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.claude-weekly"
+        },
+        "1,0": {
+          "ActionID": "E70DEDE8-543D-56A5-BB5E-D292DE0AC456",
+          "LinkedTitle": false,
+          "Name": "Codex Left",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.codex-weekly"
+        },
+        "2,0": {
+          "ActionID": "2E53E424-28F0-5196-8B34-4A8AC9EB614E",
+          "LinkedTitle": false,
+          "Name": "Gemini Left",
+          "Resources": null,
+          "Settings": { "pool": "gemini" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.antigravity-usage"
+        },
+        "3,0": {
+          "ActionID": "2EC8D067-CE68-5BA5-8237-854F8B22A5C0",
+          "LinkedTitle": false,
+          "Name": "OpenRouter Left",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.openrouter-usage"
+        },
+        "0,1": {
+          "ActionID": "8F89C809-B8C4-556A-957C-7271AD489314",
+          "LinkedTitle": false,
+          "Name": "Claude Context",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.claude-context"
+        },
+        "1,1": {
+          "ActionID": "5BC53631-9C08-50D0-B649-0BD832A8D699",
+          "LinkedTitle": false,
+          "Name": "Codex Context",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.codex-context"
+        },
+        "2,1": {
+          "ActionID": "84A51188-1988-5C08-8292-6A0738F7C12A",
+          "LinkedTitle": false,
+          "Name": "Agy Claude",
+          "Resources": null,
+          "Settings": { "pool": "agy-3p" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.antigravity-usage"
+        },
+        "3,1": {
+          "ActionID": "4F1D8C2A-6E93-5B41-9A7E-5D2C8E1B4F90",
+          "LinkedTitle": false,
+          "Name": "Dayward",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.dayward"
+        }
+      },
+      "Type": "Keypad"
+    },
+    {
+      "Actions": {
+        "0,0": {
+          "ActionID": "28175DD8-EF63-5A65-B367-A777FAB16D23",
+          "LinkedTitle": false,
+          "Name": "Claude",
+          "Resources": null,
+          "Settings": { "pool": "claude" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.quota-dial"
+        },
+        "1,0": {
+          "ActionID": "2E1FE2B7-F829-5110-8B01-954E87C553A5",
+          "LinkedTitle": false,
+          "Name": "Codex",
+          "Resources": null,
+          "Settings": { "pool": "codex" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.quota-dial"
+        },
+        "2,0": {
+          "ActionID": "22871500-D7C8-58BE-924F-1639E99928F3",
+          "LinkedTitle": false,
+          "Name": "Gemini",
+          "Resources": null,
+          "Settings": { "pool": "gemini" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.quota-dial"
+        },
+        "3,0": {
+          "ActionID": "69EA944A-8FF0-5955-B086-7B11E14A6AF9",
+          "LinkedTitle": false,
+          "Name": "OpenRouter",
+          "Resources": null,
+          "Settings": { "pool": "openrouter" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.quota-dial"
+        }
+      },
+      "Type": "Encoder"
+    }
+  ],
+  "Icon": "",
+  "Name": "Meters"
+}

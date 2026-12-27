@@ -2,9 +2,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodexStore, resolveStateDatabase } from "../src/lib/codex-store.js";
-import { collectHealth } from "../src/lib/health.js";
 
 const previousSqliteHome = process.env["CODEX_SQLITE_HOME"];
 
@@ -85,30 +84,18 @@ describe("Codex SQLite path discovery", () => {
 });
 
 describe("Codex SQLite fail-safe", () => {
-  it("maps a missing database to unsupported-schema without throwing", () => {
-    const store = new CodexStore({
-      databasePath: join(tempRoot(), "missing.sqlite"),
-      activeThreadId: () => "focused",
-    });
-    try {
-      expect(() => store.recentThreads()).not.toThrow();
-      expect(() => store.focusedThread()).not.toThrow();
-      expect(store.recentThreads()).toEqual([]);
-      expect(store.focusedThread()).toBeUndefined();
-      expect(store.storeAvailability()).toMatchObject({
-        state: "unavailable",
-        reason: "unsupported-schema",
-      });
-      expect(collectHealth(store).components.store).toMatchObject({
-        state: "unavailable",
-        reason: "unsupported-schema",
-      });
-    } finally {
-      store.close();
-    }
-  });
+  const focus = (databasePath: string) =>
+    new CodexStore({ databasePath, activeThreadId: () => "focused" });
+  const createThreads = (path: string) => {
+    const database = new DatabaseSync(path);
+    database.exec(`
+      CREATE TABLE threads (id TEXT PRIMARY KEY, rollout_path TEXT);
+      INSERT INTO threads VALUES ('focused', '/tmp/rollout.jsonl');
+    `);
+    database.close();
+  };
 
-  it("maps a schema change or corrupt file to unsupported-schema", () => {
+  it("shows no chat for a missing, changed or corrupt database", () => {
     const root = tempRoot();
     const incompatible = join(root, "incompatible.sqlite");
     const corrupt = join(root, "corrupt.sqlite");
@@ -117,46 +104,32 @@ describe("Codex SQLite fail-safe", () => {
     database.close();
     writeFileSync(corrupt, "not a sqlite database");
 
-    for (const databasePath of [incompatible, corrupt]) {
-      const store = new CodexStore({
-        databasePath,
-        activeThreadId: () => "focused",
-      });
+    for (const path of [join(root, "missing.sqlite"), incompatible, corrupt]) {
+      const store = focus(path);
       try {
-        expect(() => store.recentThreads()).not.toThrow();
-        expect(() => store.focusedThread()).not.toThrow();
-        expect(store.storeAvailability()).toMatchObject({
-          state: "unavailable",
-          reason: "unsupported-schema",
-        });
+        expect(store.focusedThread(), path).toBeUndefined();
+        expect(store.contextSnapshot(), path).toBeUndefined();
       } finally {
         store.close();
       }
     }
   });
 
-  it("reports a readable store once the expected tables exist", () => {
-    const root = tempRoot();
-    const databasePath = join(root, "state.sqlite");
-    const database = new DatabaseSync(databasePath);
-    database.exec(`
-      CREATE TABLE threads (
-        id TEXT PRIMARY KEY, rollout_path TEXT, cwd TEXT, title TEXT,
-        preview TEXT, recency_at_ms INTEGER, reasoning_effort TEXT,
-        model TEXT, archived INTEGER
-      );
-      CREATE TABLE thread_spawn_edges (child_thread_id TEXT, status TEXT);
-    `);
-    database.close();
-    const store = new CodexStore({ databasePath });
+  it("reads the chat once the database appears", () => {
+    vi.useFakeTimers();
+    const path = join(tempRoot(), "state.sqlite");
+    const store = focus(path);
     try {
-      expect(store.storeAvailability()).toMatchObject({
-        state: "ready",
-        value: "readable",
+      expect(store.focusedThread()).toBeUndefined();
+      createThreads(path);
+      vi.advanceTimersByTime(1_000);
+      expect(store.focusedThread()).toEqual({
+        id: "focused",
+        rolloutPath: "/tmp/rollout.jsonl",
       });
-      expect(store.recentThreads()).toEqual([]);
     } finally {
       store.close();
+      vi.useRealTimers();
     }
   });
 });

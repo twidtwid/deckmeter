@@ -1,7 +1,9 @@
 export class FakeStreamDeckAction<
   T extends Record<string, unknown> = Record<string, unknown>,
 > {
-  readonly id = "fake-key";
+  readonly id: string = "fake-key";
+  readonly manifestId: string = "fake";
+  readonly device: { type: number } = { type: 7 };
   readonly coordinates = { column: 0, row: 0 };
   readonly calls: Array<{ method: string; value?: unknown }> = [];
   constructor(
@@ -10,6 +12,9 @@ export class FakeStreamDeckAction<
   ) {}
   currentSettings(): T {
     return this.settings;
+  }
+  get controllerType(): string {
+    return this.kind === "dial" ? "Encoder" : "Keypad";
   }
   isKey(): boolean {
     return this.kind === "key";
@@ -36,6 +41,9 @@ export class FakeStreamDeckAction<
   }
   async setFeedback(value: unknown): Promise<void> {
     this.calls.push({ method: "setFeedback", value });
+  }
+  async setFeedbackLayout(value: string): Promise<void> {
+    this.calls.push({ method: "setFeedbackLayout", value });
   }
   async showOk(): Promise<void> {
     this.calls.push({ method: "showOk" });

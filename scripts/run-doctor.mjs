@@ -7,13 +7,5 @@ process.exitCode = await runBundled({
   entry: "scripts/doctor.mjs",
   cacheName: "doctor",
   args: process.argv.slice(2),
-  env: {
-    STREAMDECK_CODEX_ROOT: root,
-    CODEX_UI_CONTROL: resolve(
-      root,
-      "com.todd.streamdeckcodex.sdPlugin",
-      "bin",
-      "codex-ui-control",
-    ),
-  },
+  env: { STREAMDECK_CODEX_ROOT: root },
 });

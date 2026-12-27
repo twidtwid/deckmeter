@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { WebSocketServer } from "ws";
@@ -37,31 +37,19 @@ function pluginManifest() {
   );
 }
 
-/**
- * Stream Deck runs plugins on its own embedded Node. Follow the major the
- * manifest declares and pick the newest installed patch of it, so neither a
- * Stream Deck update nor a manifest runtime bump silently leaves the connected
- * harness on a different runtime than the plugin.
- */
-function streamDeckNodeRuntime(manifest) {
-  const major = String(manifest.Nodejs?.Version ?? "");
-  if (!/^\d+$/.test(major)) {
-    throw new Error("The plugin manifest declares no Node.js major version.");
-  }
+/** Stream Deck's own Node when it is installed, otherwise this one. */
+function nodeRuntime({ Nodejs }) {
   const root = resolve(
     homedir(),
     "Library/Application Support/com.elgato.StreamDeck/NodeJS",
   );
-  const pattern = new RegExp(`^${major}\\.\\d+\\.\\d+$`);
-  const candidates = readdirSync(root)
-    .filter((name) => pattern.test(name))
+  if (!existsSync(root)) return process.execPath;
+  const newest = readdirSync(root)
+    .filter((name) => name.startsWith(`${Nodejs.Version}.`))
     .sort((left, right) =>
       right.localeCompare(left, undefined, { numeric: true }),
-    );
-  if (candidates.length === 0) {
-    throw new Error(`No Stream Deck Node ${major} runtime found under ${root}`);
-  }
-  return resolve(root, candidates[0], "node");
+    )[0];
+  return newest ? resolve(root, newest, "node") : process.execPath;
 }
 
 function pluginInfo(manifest) {
@@ -113,12 +101,8 @@ export async function createStreamDeckActionHarness({
   plugin,
   pluginContext,
   env = {},
-  restore = () => [],
 }) {
-  // Resolve the runtime before binding the socket so a missing runtime fails
-  // with nothing left open.
   const manifest = pluginManifest();
-  const nodeRuntime = streamDeckNodeRuntime(manifest);
   const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
   await once(server, "listening");
   const address = server.address();
@@ -167,7 +151,7 @@ export async function createStreamDeckActionHarness({
   });
 
   const child = spawn(
-    nodeRuntime,
+    nodeRuntime(manifest),
     [
       plugin,
       "-port",
@@ -180,7 +164,7 @@ export async function createStreamDeckActionHarness({
       pluginInfo(manifest),
     ],
     {
-      env: { ...process.env, NODE_ENV: "development", ...env },
+      env,
       cwd: resolve(dirname(plugin), ".."),
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -199,37 +183,14 @@ export async function createStreamDeckActionHarness({
     childResult = { code, signal };
   });
 
-  let restored = false;
-  const restoreOnce = () => {
-    if (restored) return [];
-    restored = true;
-    return restore();
-  };
   let closed = false;
   const closeTransport = async () => {
-    if (closed) return restoreOnce();
+    if (closed) return;
     closed = true;
-    for (const [signal, handler] of signalHandlers)
-      process.off(signal, handler);
     await stopChild(child);
     for (const client of server.clients) client.terminate();
     await new Promise((resolvePromise) => server.close(resolvePromise));
-    return restoreOnce();
   };
-  const onSignal = (signal) => {
-    child.kill("SIGTERM");
-    for (const client of server.clients) client.terminate();
-    server.close();
-    const failures = restoreOnce();
-    if (failures.length) {
-      process.stderr.write(`restore failures: ${failures.join("; ")}\n`);
-    }
-    process.exit(failures.length ? 1 : signal === "SIGINT" ? 130 : 143);
-  };
-  const signalHandlers = new Map(
-    ["SIGINT", "SIGTERM"].map((signal) => [signal, () => onSignal(signal)]),
-  );
-  for (const [signal, handler] of signalHandlers) process.once(signal, handler);
 
   try {
     await waitFor(

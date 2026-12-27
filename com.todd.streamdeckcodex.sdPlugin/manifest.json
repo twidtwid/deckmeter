@@ -5,7 +5,6 @@
       "Controllers": ["Keypad"],
       "Icon": "imgs/actions/command",
       "Name": "Approval Mode",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/command",
@@ -13,8 +12,9 @@
           "TitleAlignment": "bottom"
         }
       ],
-      "Tooltip": "Key for Codex, Claude Desktop or Auto. Press to cycle permissions in the focused Code chat. Modes can include Full Access or Bypass.",
-      "UUID": "com.todd.streamdeckcodex.approval-mode"
+      "Tooltip": "Retired key. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.approval-mode",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Keypad"],
@@ -27,7 +27,7 @@
           "TitleAlignment": "bottom"
         }
       ],
-      "Tooltip": "Profile-only key for Codex, Claude Desktop or Auto. Press to run the labeled command or workflow in the focused chat.",
+      "Tooltip": "Retired key. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
       "UUID": "com.todd.streamdeckcodex.keycap",
       "VisibleInActionsList": false
     },
@@ -35,7 +35,6 @@
       "Controllers": ["Keypad"],
       "Icon": "imgs/actions/agent",
       "Name": "Agent Status",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/agent",
@@ -43,22 +42,18 @@
           "TitleAlignment": "bottom"
         }
       ],
-      "Tooltip": "Codex key. Show a recent chat’s status. Press to open and acknowledge it without focusing the chat first.",
-      "UUID": "com.todd.streamdeckcodex.agent-status"
+      "Tooltip": "Retired in DeckMeter 0.6.0. Remove this key from your profile.",
+      "UUID": "com.todd.streamdeckcodex.agent-status",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Keypad", "Encoder"],
       "Encoder": {
         "Icon": "imgs/actions/command",
-        "layout": "layouts/command.json",
-        "TriggerDescription": {
-          "Push": "Run the displayed Codex action",
-          "Rotate": "Choose a Codex action"
-        }
+        "layout": "layouts/meter-card-v1.json"
       },
       "Icon": "imgs/actions/command",
       "Name": "Command",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/command",
@@ -66,22 +61,18 @@
           "TitleAlignment": "bottom"
         }
       ],
-      "Tooltip": "Key or dial for Codex, Claude Desktop or Auto. Rotate the dial to choose a command. Press to run it in the focused app.",
-      "UUID": "com.todd.streamdeckcodex.command"
+      "Tooltip": "Retired key or dial. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.command",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Keypad", "Encoder"],
       "Encoder": {
         "Icon": "imgs/actions/workflow",
-        "layout": "$B1",
-        "TriggerDescription": {
-          "Push": "Launch workflow",
-          "Rotate": "Choose workflow"
-        }
+        "layout": "layouts/meter-card-v1.json"
       },
       "Icon": "imgs/actions/workflow",
       "Name": "Workflow Launcher",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/workflow",
@@ -89,71 +80,60 @@
           "TitleAlignment": "bottom"
         }
       ],
-      "Tooltip": "Key or dial for Codex, Claude Desktop or Auto. Rotate to choose a workflow. Press to launch it in the focused workspace or start a Claude draft.",
-      "UUID": "com.todd.streamdeckcodex.workflow"
+      "Tooltip": "Retired key or dial. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.workflow",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Encoder"],
       "Encoder": {
         "Icon": "imgs/actions/model",
-        "layout": "$B1",
-        "TriggerDescription": {
-          "Push": "Apply displayed model",
-          "Rotate": "Preview available models"
-        }
+        "layout": "layouts/meter-card-v1.json"
       },
       "Icon": "imgs/actions/model",
       "Name": "Model",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/model"
         }
       ],
-      "Tooltip": "Dial for Codex, Claude Desktop or Auto. Rotate to preview models. Press to apply the displayed model to the focused chat.",
-      "UUID": "com.todd.streamdeckcodex.model"
+      "Tooltip": "Retired dial. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.model",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Encoder"],
       "Encoder": {
         "Icon": "imgs/actions/reasoning",
-        "layout": "$B1",
-        "TriggerDescription": {
-          "Push": "Apply displayed effort",
-          "Rotate": "Preview reasoning effort"
-        }
+        "layout": "layouts/meter-card-v1.json"
       },
       "Icon": "imgs/actions/reasoning",
       "Name": "Reasoning Effort",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/reasoning"
         }
       ],
-      "Tooltip": "Dial for Codex, Claude Desktop or Auto. Rotate to preview effort levels. Press to apply one to the focused chat. N/A means the model has fixed effort.",
-      "UUID": "com.todd.streamdeckcodex.reasoning"
+      "Tooltip": "Retired dial. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.reasoning",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Encoder"],
       "Encoder": {
         "Icon": "imgs/actions/navigator",
-        "layout": "$B1",
-        "TriggerDescription": {
-          "Push": "Open selected chat",
-          "Rotate": "Choose chat"
-        }
+        "layout": "layouts/meter-card-v1.json"
       },
       "Icon": "imgs/actions/navigator",
       "Name": "Agent Navigator",
-      "PropertyInspectorPath": "ui/inspector.html",
       "States": [
         {
           "Image": "imgs/actions/navigator"
         }
       ],
-      "Tooltip": "Codex dial. Rotate to browse recent chats. Press to open the selected chat without focusing it first.",
-      "UUID": "com.todd.streamdeckcodex.agent-navigator"
+      "Tooltip": "Retired in DeckMeter 0.6.0. Remove this dial from your profile.",
+      "UUID": "com.todd.streamdeckcodex.agent-navigator",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Keypad"],
@@ -166,7 +146,7 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Key for Codex, Claude Desktop or Auto. Press to switch Codex quota views or refresh Claude usage. Auto follows the active app.",
+      "Tooltip": "Usage key for Codex or Claude Code. Choose the app in the inspector. Press to step through its limits.",
       "UUID": "com.todd.streamdeckcodex.usage"
     },
     {
@@ -179,7 +159,7 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Codex key. Press to switch between weekly capacity left and available resets. No chat focus needed.",
+      "Tooltip": "Codex key. Shows usage left from Codex's own session files. Press to step through its limits.",
       "UUID": "com.todd.streamdeckcodex.codex-weekly"
     },
     {
@@ -192,7 +172,7 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Claude Desktop key. Press to cycle allowance, weekly resets and Fable resets. Open Settings > Usage for fresh balances. Background readings are cached.",
+      "Tooltip": "Claude Code key. Shows usage left. Needs the DeckMeter hook and Claude Code in a terminal. Press to step through its limits.",
       "UUID": "com.todd.streamdeckcodex.claude-weekly"
     },
     {
@@ -206,7 +186,7 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Key for Codex, Claude Desktop or Auto. Focus a Codex or Claude Code chat. Press to switch Codex context views or refresh Claude context.",
+      "Tooltip": "Context key for Codex or Claude Code. Choose the app in the inspector. Press to switch between percent and tokens.",
       "UUID": "com.todd.streamdeckcodex.context"
     },
     {
@@ -232,7 +212,7 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Claude Desktop key. Focus the Code tab and press to refresh context. For SSH or Cloud, show the context indicator or Session Details.",
+      "Tooltip": "Claude Code key. Shows context left in the terminal session that answered last. Press to switch between percent and tokens.",
       "UUID": "com.todd.streamdeckcodex.claude-context"
     },
     {
@@ -245,8 +225,42 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Antigravity key. Press to cycle model groups and weekly or five-hour limits. Works in the background.",
+      "Tooltip": "Antigravity key. Shows usage left from the agy command. Press to step through model groups and limits.",
       "UUID": "com.todd.streamdeckcodex.antigravity-usage"
+    },
+    {
+      "Controllers": ["Keypad"],
+      "Icon": "imgs/actions/usage",
+      "Name": "OpenRouter Left",
+      "States": [
+        {
+          "Image": "imgs/actions/usage",
+          "ShowTitle": false
+        }
+      ],
+      "Tooltip": "OpenRouter key. Shows your balance or key limit. Press for the amount spent today, this week and this month. Needs an API key file.",
+      "UUID": "com.todd.streamdeckcodex.openrouter-usage"
+    },
+    {
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "Icon": "imgs/actions/usage",
+        "layout": "layouts/meter-card-v1.json",
+        "TriggerDescription": {
+          "Push": "Next limit",
+          "Rotate": "Choose an app"
+        }
+      },
+      "Icon": "imgs/actions/usage",
+      "Name": "Quota Dial",
+      "PropertyInspectorPath": "ui/inspector.html",
+      "States": [
+        {
+          "Image": "imgs/actions/usage"
+        }
+      ],
+      "Tooltip": "Usage dial for Claude Code, Codex, Antigravity and OpenRouter. Turn to choose one. Press to step through its limits.",
+      "UUID": "com.todd.streamdeckcodex.quota-dial"
     },
     {
       "Controllers": ["Keypad"],
@@ -258,8 +272,9 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Antigravity key. Press to refresh estimated context left for the last viewed conversation. Works in the background.",
-      "UUID": "com.todd.streamdeckcodex.antigravity-context"
+      "Tooltip": "Retired key. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.antigravity-context",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Keypad"],
@@ -271,8 +286,9 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Antigravity key. Press to cycle the open conversation’s permission presets. Works in the background when the target is unambiguous.",
-      "UUID": "com.todd.streamdeckcodex.antigravity-permissions"
+      "Tooltip": "Retired key. DeckMeter 0.6 no longer controls desktop apps. Remove it from your profile.",
+      "UUID": "com.todd.streamdeckcodex.antigravity-permissions",
+      "VisibleInActionsList": false
     },
     {
       "Controllers": ["Keypad"],
@@ -285,18 +301,30 @@
           "ShowTitle": false
         }
       ],
-      "Tooltip": "Key for Codex, Claude Desktop or Auto. Press to cycle Codex health checks or refresh Claude status. Auto follows the active app.",
+      "Tooltip": "Key for DeckMeter itself. Shows the health of each source: Claude Code, Codex, Antigravity and OpenRouter. Press for the next one.",
       "UUID": "com.todd.streamdeckcodex.health"
+    },
+    {
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "Icon": "imgs/actions/keycap",
+      "Name": "Dayward",
+      "States": [
+        {
+          "Image": "imgs/actions/keycap",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Dayward — maker of DeckMeter for Claude, Codex, Antigravity, and OpenRouter. Press this key to show daywardai.com.",
+      "UUID": "com.todd.streamdeckcodex.dayward"
     }
   ],
-  "ApplicationsToMonitor": {
-    "mac": ["com.openai.codex"]
-  },
   "Author": "Todd Dailey",
   "Category": "DeckMeter",
   "CategoryIcon": "imgs/category",
   "CodePath": "bin/plugin.js",
-  "Description": "Usage, context and permissions for Claude, Codex and Antigravity on Stream Deck. Formerly Stream Deck Codex.",
+  "Description": "Usage and context meters for Claude Code, Codex, Antigravity and OpenRouter. No macOS permission needed. Formerly Stream Deck Codex.",
   "Icon": "imgs/plugin",
   "Name": "DeckMeter",
   "Nodejs": {
@@ -345,38 +373,10 @@
       "Readonly": false
     },
     {
-      "AutoInstall": false,
-      "DeviceType": 0,
+      "AutoInstall": true,
+      "DeviceType": 12,
       "DontAutoSwitchWhenInstalled": true,
-      "Name": "streamdeckai-stream-deck",
-      "Readonly": false
-    },
-    {
-      "AutoInstall": false,
-      "DeviceType": 1,
-      "DontAutoSwitchWhenInstalled": true,
-      "Name": "streamdeckai-mini",
-      "Readonly": false
-    },
-    {
-      "AutoInstall": false,
-      "DeviceType": 2,
-      "DontAutoSwitchWhenInstalled": true,
-      "Name": "streamdeckai-xl",
-      "Readonly": false
-    },
-    {
-      "AutoInstall": false,
-      "DeviceType": 7,
-      "DontAutoSwitchWhenInstalled": true,
-      "Name": "streamdeckai-plus",
-      "Readonly": false
-    },
-    {
-      "AutoInstall": false,
-      "DeviceType": 9,
-      "DontAutoSwitchWhenInstalled": true,
-      "Name": "streamdeckai-neo",
+      "Name": "streamdeckcodex-galleon",
       "Readonly": false
     }
   ],
@@ -387,5 +387,5 @@
   "SupportURL": "https://deckmeter.dev/support.html",
   "URL": "https://deckmeter.dev",
   "UUID": "com.todd.streamdeckcodex",
-  "Version": "0.3.3.0"
+  "Version": "0.6.0.0"
 }

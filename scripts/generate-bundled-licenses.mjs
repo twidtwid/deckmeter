@@ -10,7 +10,6 @@ const licenses = [
   ["ws", "node_modules/ws/LICENSE"],
   ["zod", "node_modules/zod/LICENSE"],
   ["lucide-static", "node_modules/lucide-static/LICENSE"],
-  ["Barlow", "assets/fonts/barlow-condensed/OFL.txt"],
 ];
 
 const projectLicense = normalizeLicense(

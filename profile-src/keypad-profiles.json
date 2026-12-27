@@ -7,12 +7,106 @@
       "model": "20GBA9901",
       "name": "Stream Deck",
       "rows": 3,
-      "slug": "stream-deck"
+      "slug": "stream-deck",
+      "keys": [
+        {
+          "name": "Claude Left",
+          "uuid": "com.todd.streamdeckcodex.claude-weekly",
+          "settings": {},
+          "position": "0,0"
+        },
+        {
+          "name": "Codex Left",
+          "uuid": "com.todd.streamdeckcodex.codex-weekly",
+          "settings": {},
+          "position": "1,0"
+        },
+        {
+          "name": "Gemini Left",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "gemini"
+          },
+          "position": "2,0"
+        },
+        {
+          "name": "OpenRouter Left",
+          "uuid": "com.todd.streamdeckcodex.openrouter-usage",
+          "settings": {},
+          "position": "3,0"
+        },
+        {
+          "name": "Claude Context",
+          "uuid": "com.todd.streamdeckcodex.claude-context",
+          "settings": {},
+          "position": "0,1"
+        },
+        {
+          "name": "Codex Context",
+          "uuid": "com.todd.streamdeckcodex.codex-context",
+          "settings": {},
+          "position": "1,1"
+        },
+        {
+          "name": "Agy Claude",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "agy-3p"
+          },
+          "position": "2,1"
+        },
+        {
+          "name": "Health",
+          "uuid": "com.todd.streamdeckcodex.health",
+          "settings": {},
+          "position": "3,1"
+        },
+        {
+          "name": "Dayward",
+          "uuid": "com.todd.streamdeckcodex.dayward",
+          "settings": {},
+          "position": "4,2"
+        }
+      ]
     },
     {
       "archiveName": "streamdeckcodex-mini",
       "columns": 3,
       "deviceType": 1,
+      "keys": [
+        {
+          "name": "Claude Left",
+          "uuid": "com.todd.streamdeckcodex.claude-weekly",
+          "settings": {}
+        },
+        {
+          "name": "Codex Left",
+          "uuid": "com.todd.streamdeckcodex.codex-weekly",
+          "settings": {}
+        },
+        {
+          "name": "Gemini Left",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "gemini"
+          }
+        },
+        {
+          "name": "Claude Context",
+          "uuid": "com.todd.streamdeckcodex.claude-context",
+          "settings": {}
+        },
+        {
+          "name": "Codex Context",
+          "uuid": "com.todd.streamdeckcodex.codex-context",
+          "settings": {}
+        },
+        {
+          "name": "Dayward",
+          "uuid": "com.todd.streamdeckcodex.dayward",
+          "settings": {}
+        }
+      ],
       "model": "20GAI9901",
       "name": "Stream Deck Mini",
       "rows": 2,
@@ -25,7 +119,67 @@
       "model": "20GAT9901",
       "name": "Stream Deck XL",
       "rows": 4,
-      "slug": "xl"
+      "slug": "xl",
+      "keys": [
+        {
+          "name": "Claude Left",
+          "uuid": "com.todd.streamdeckcodex.claude-weekly",
+          "settings": {},
+          "position": "0,0"
+        },
+        {
+          "name": "Codex Left",
+          "uuid": "com.todd.streamdeckcodex.codex-weekly",
+          "settings": {},
+          "position": "1,0"
+        },
+        {
+          "name": "Gemini Left",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "gemini"
+          },
+          "position": "2,0"
+        },
+        {
+          "name": "OpenRouter Left",
+          "uuid": "com.todd.streamdeckcodex.openrouter-usage",
+          "settings": {},
+          "position": "3,0"
+        },
+        {
+          "name": "Claude Context",
+          "uuid": "com.todd.streamdeckcodex.claude-context",
+          "settings": {},
+          "position": "0,1"
+        },
+        {
+          "name": "Codex Context",
+          "uuid": "com.todd.streamdeckcodex.codex-context",
+          "settings": {},
+          "position": "1,1"
+        },
+        {
+          "name": "Agy Claude",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "agy-3p"
+          },
+          "position": "2,1"
+        },
+        {
+          "name": "Health",
+          "uuid": "com.todd.streamdeckcodex.health",
+          "settings": {},
+          "position": "3,1"
+        },
+        {
+          "name": "Dayward",
+          "uuid": "com.todd.streamdeckcodex.dayward",
+          "settings": {},
+          "position": "7,3"
+        }
+      ]
     },
     {
       "archiveName": "streamdeckcodex-neo",
@@ -35,6 +189,99 @@
       "name": "Stream Deck Neo",
       "rows": 2,
       "slug": "neo"
+    },
+    {
+      "archiveName": "streamdeckcodex-galleon",
+      "columns": 3,
+      "deviceType": 12,
+      "dials": true,
+      "encoderColumns": 2,
+      "encoderRows": 2,
+      "encoders": [
+        {
+          "name": "Claude",
+          "uuid": "com.todd.streamdeckcodex.quota-dial",
+          "settings": {
+            "pool": "claude"
+          }
+        },
+        {
+          "name": "Codex",
+          "uuid": "com.todd.streamdeckcodex.quota-dial",
+          "settings": {
+            "pool": "codex"
+          }
+        },
+        {
+          "name": "Gemini",
+          "uuid": "com.todd.streamdeckcodex.quota-dial",
+          "settings": {
+            "pool": "gemini"
+          }
+        },
+        {
+          "name": "OpenRouter",
+          "uuid": "com.todd.streamdeckcodex.quota-dial",
+          "settings": {
+            "pool": "openrouter"
+          }
+        }
+      ],
+      "keys": [
+        {
+          "name": "Claude Left",
+          "uuid": "com.todd.streamdeckcodex.claude-weekly",
+          "settings": {}
+        },
+        {
+          "name": "Codex Left",
+          "uuid": "com.todd.streamdeckcodex.codex-weekly",
+          "settings": {}
+        },
+        {
+          "name": "Gemini Left",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "gemini"
+          }
+        },
+        {
+          "name": "Claude Context",
+          "uuid": "com.todd.streamdeckcodex.claude-context",
+          "settings": {}
+        },
+        {
+          "name": "Codex Context",
+          "uuid": "com.todd.streamdeckcodex.codex-context",
+          "settings": {}
+        },
+        {
+          "name": "Agy Claude",
+          "uuid": "com.todd.streamdeckcodex.antigravity-usage",
+          "settings": {
+            "pool": "agy-3p"
+          }
+        },
+        {
+          "name": "OpenRouter Left",
+          "uuid": "com.todd.streamdeckcodex.openrouter-usage",
+          "settings": {}
+        },
+        {
+          "name": "Health",
+          "uuid": "com.todd.streamdeckcodex.health",
+          "settings": {}
+        },
+        {
+          "name": "Dayward",
+          "uuid": "com.todd.streamdeckcodex.dayward",
+          "settings": {}
+        }
+      ],
+      "model": "GRETSCH",
+      "name": "Corsair Galleon 100 SD",
+      "rows": 4,
+      "slug": "galleon"
     }
   ]
 }

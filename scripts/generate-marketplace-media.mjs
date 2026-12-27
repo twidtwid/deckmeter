@@ -1,35 +1,28 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
-import { build } from "esbuild";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import opentype from "opentype.js";
 import { meterMark, pluginArtwork } from "./lib/deckmeter-mark.mjs";
+import {
+  bundledPages,
+  createSamples,
+  GALLEON,
+  loadDrawing,
+  MINI,
+  PLUS,
+} from "./lib/sample-keys.mjs";
 
-// Import the shipped artwork, without booting Stream Deck or reading live accounts.
-const bundle = resolve(".cache/deckmeter/visuals.mjs");
-await build({
-  stdin: {
-    contents: ["visuals", "commands", "model", "reasoning"]
-      .map((name) => `export * from "./src/lib/${name}.ts";`)
-      .join("\n"),
-    resolveDir: process.cwd(),
-  },
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  outfile: bundle,
-});
-const v = await import(pathToFileURL(bundle));
-const { claude, codex, antigravity } = v.PROVIDER_ACCENT;
-const colors = [claude, codex, antigravity];
-const names = ["Claude", "Codex", "Antigravity"];
+// Draws the social preview and the Marketplace images from the bundled
+// profiles. `--check` fails if the saved images are older than the drawings.
+const v = await loadDrawing();
+const { claude, codex, antigravity, openrouter } = v.PROVIDER_ACCENT;
+const colors = [claude, codex, antigravity, openrouter];
+const names = ["Claude", "Codex", "Antigravity", "OpenRouter"];
 const font = opentype.parse(
   readFileSync("assets/fonts/barlow-condensed/BarlowCondensed-BlackItalic.otf")
     .buffer,
 );
 const directory = "marketplace/media";
-mkdirSync(directory, { recursive: true });
 const magick = process.env.MAGICK ?? "magick";
 
 function render(svg, file, width) {
@@ -53,42 +46,15 @@ function render(svg, file, width) {
     { input: pixels },
   );
 }
-const now = Date.UTC(2026, 0, 1);
-function quota(usedPercent, days, labels) {
-  return v.usageKeySvg(
-    { observedAt: now, usedPercent, resetsAt: now / 1000 + 86400 * days },
-    "weekly",
-    now,
-    labels,
-  );
-}
-function context(remainingPercent, heading, accent) {
-  return v.contextKeySvg(
-    { observedAt: now, remainingPercent, threadId: "sample" },
-    "remaining",
-    { heading, accent },
-  );
-}
-const usage = [
-  quota(28, 4, { heading: "CLAUDE LEFT", accent: claude }),
-  quota(42, 2),
-  quota(17, 3, {
-    heading: "AGY GEMINI",
-    accent: antigravity,
-    footer: "WEEK LEFT · 3D",
-  }),
-];
-const contexts = [
-  context(61, "CLAUDE CONTEXT", claude),
-  context(74),
-  context(47, "AGY CONTEXT", antigravity),
-];
-const permissions = [
-  v.permissionKeySvg("claude", "Auto"),
-  v.approvalKeySvg("ask"),
-  v.permissionKeySvg("antigravity", "Default"),
-];
-const allKeys = [...usage, ...contexts, ...permissions];
+const { draw, meter } = createSamples(v, Date.UTC(2026, 0, 1));
+const [plusPage] = await bundledPages(PLUS);
+const [galleonPage] = await bundledPages(GALLEON);
+const [miniPage] = await bundledPages(MINI);
+const EMPTY_KEY = '<rect width="144" height="144" fill="#06080C"/>';
+const drawKeys = ({ keys }) =>
+  keys.map((action) => (action ? draw(action) : EMPTY_KEY));
+const drawCards = ({ dials }) => dials.map(([, action]) => draw(action));
+const galleonKeys = drawKeys(galleonPage);
 const white = "#F6F9FF",
   muted = "#B6C5DB";
 function group(x, y, body, scale = 1) {
@@ -124,8 +90,12 @@ function brand(x, y) {
   return group(
     x,
     y,
-    group(4, 0, `<g transform="skewX(-10)">${meterMark(colors)}</g>`, 0.78) +
-      headline("DECKMETER", 48, 5, 153),
+    group(
+      4,
+      0,
+      `<g transform="skewX(-10)">${meterMark(colors.slice(0, 3))}</g>`,
+      0.78,
+    ) + headline("DECKMETER", 48, 5, 153),
   );
 }
 function chips(x, y) {
@@ -134,10 +104,10 @@ function chips(x, y) {
     y,
     names
       .map((name, i) => {
-        const w = [136, 128, 192][i],
+        const w = [136, 128, 192, 190][i],
           c = colors[i];
         return group(
-          [0, 149, 290][i],
+          [0, 149, 290, 495][i],
           0,
           rect(
             0,
@@ -153,6 +123,7 @@ function chips(x, y) {
         );
       })
       .join(""),
+    0.83,
   );
 }
 const defs = `<defs>
@@ -207,8 +178,8 @@ function grid(keys, cols, x, y, width) {
 
 function hero(social) {
   const footer = social
-    ? "100% local · No API keys · Stream Deck, Mini, Neo, XL & +"
-    : "Stream Deck, Mini, Neo, XL & +";
+    ? "No macOS permission · No telemetry · Stream Deck & Galleon 100 SD"
+    : "Stream Deck, Mini, Neo, XL, + & Galleon 100 SD";
   return (
     group(
       65,
@@ -216,7 +187,7 @@ function hero(social) {
       group(
         6,
         110,
-        `<g transform="skewX(-10)">${meterMark(colors)}</g>`,
+        `<g transform="skewX(-10)">${meterMark(colors.slice(0, 3))}</g>`,
         0.85,
       ) +
         label(
@@ -230,11 +201,11 @@ function hero(social) {
           2.4,
         ) +
         headline("DECKMETER", 0, 187, 572) +
-        label("Usage, context & permissions", 0, 344, 35, white, 700) +
+        label("Usage and context meters", 0, 344, 35, white, 700) +
         chips(0, 385) +
         rect(0, 485, 570, 1, 0, "#344057") +
-        label(footer, 0, 528, social ? 19 : 24, muted),
-    ) + grid(allKeys, 3, 696, 59, 520)
+        label(footer, 0, 528, social ? 17 : 24, muted),
+    ) + grid(galleonKeys.slice(0, 9), 3, 696, 59, 520)
   );
 }
 function gallery(number, body) {
@@ -244,69 +215,81 @@ function gallery(number, body) {
       body,
   );
 }
+/** The four cards on a Galleon's screen. */
+function galleonScreen(x, y, width) {
+  return group(
+    x,
+    y,
+    rect(-10, -10, 420, 220, 16, "#04060A") +
+      rect(-10, -10, 420, 220, 16, "none", 'stroke="#374457"') +
+      drawCards(galleonPage)
+        .map((svg, i) => group(200 * (i % 2), 100 * Math.floor(i / 2), svg))
+        .join(""),
+    width / 400,
+  );
+}
 const status = gallery(
   1,
-  headline("WHAT’S LEFT?", 63, 167, 465) +
-    label("Check your remaining quota.", 66, 317, 27) +
-    label("See how much context remains", 66, 365, 27) +
-    label("in your current conversation.", 66, 402, 27) +
-    chips(66, 479) +
-    grid([...usage, ...contexts], 3, 604, 136, 608),
+  headline("WHAT’S LEFT?", 63, 128, 465) +
+    label("Usage and context for each app,", 66, 252, 27) +
+    label("and what OpenRouter costs you.", 66, 289, 27) +
+    galleonScreen(74, 330, 428) +
+    label("Corsair Galleon 100 SD profile:", 66, 582, 19, muted, 500) +
+    label(
+      "four dial cards, nine keys, one open row.",
+      66,
+      607,
+      19,
+      muted,
+      500,
+    ) +
+    grid(galleonKeys, 3, 730, 106, 390),
 );
-const controls = gallery(
+const problems = [
+  [meter("gemini", null, "signed_out"), "Sign in to agy"],
+  [
+    meter("codex", {
+      state: "stale",
+      sampled_at: v.iso(Date.UTC(2026, 0, 1) - 9 * 3_600_000),
+    }),
+    "An old reading",
+  ],
+  [
+    meter("claude", {
+      limit_reached: true,
+      windows: [
+        {
+          id: "5h",
+          remaining: 0,
+          resets_at: v.iso(Date.UTC(2026, 0, 1) + 2 * 3_600_000),
+          length_s: 18_000,
+        },
+      ],
+    }),
+    "Limit reached",
+  ],
+];
+const messages = gallery(
   2,
-  headline("CHANGE PERMISSIONS", 64, 123, 670) +
-    label("Press a key to switch modes.", 1214, 184, 24, muted, 500, "end") +
-    names
-      .map((n, i) =>
+  headline("NO GUESSING", 64, 123, 520) +
+    label("A key tells you what to fix.", 1214, 184, 24, muted, 500, "end") +
+    problems
+      .map(([svg, text], i) =>
         group(
           175 + 326 * i,
           253,
-          key(permissions[i], 0, 0, 234) +
-            label(n, 117, 298, 25, colors[i], 700, "middle"),
+          key(svg, 0, 0, 234) + label(text, 117, 298, 25, white, 700, "middle"),
         ),
       )
       .join(""),
 );
 
-// Use the manifest's 200 × 100 feedback layout for the four touch regions.
-const strip = JSON.parse(
-  readFileSync(
-    "com.todd.streamdeckcodex.sdPlugin/layouts/command.json",
-    "utf8",
-  ),
-);
-function dial(feedback, index) {
-  const content = strip.items
-    .map((item) => {
-      const [x, y, w, h] = item.rect;
-      if (item.type === "bar")
-        return (
-          rect(x, y, w, h, h / 2, item.bar_bg_c) +
-          rect(
-            x,
-            y,
-            (w * feedback.indicator.value) / 100,
-            h,
-            h / 2,
-            feedback.indicator.bar_fill_c,
-          )
-        );
-      return label(
-        feedback[item.key],
-        x + w / 2,
-        y + h / 2 + item.font.size * 0.34,
-        item.font.size,
-        item.color ?? muted,
-        item.font.weight,
-        "middle",
-      );
-    })
-    .join("");
+// The dial's own 200 × 100 card, above a drawing of the dial.
+function dial(svg, index) {
   return group(
     index * 200,
     0,
-    content +
+    svg +
       `<circle cx="100" cy="186" r="66" fill="#030509"/><circle cx="100" cy="182" r="62" fill="url(#rim)"/>
  <circle cx="100" cy="181" r="57" fill="url(#case)" stroke="#070B10" stroke-width="4"/>
  <circle cx="100" cy="181" r="55" stroke="#627084" stroke-width="2" stroke-dasharray="1 7" fill="none"/>` +
@@ -314,47 +297,11 @@ function dial(feedback, index) {
   );
 }
 function plus() {
-  const commands = ["fast", "dictate", "new-chat", "compact"].map((id) => {
-    const c = v.COMMANDS.find((c) => c.id === id);
-    return v.commandKeySvg(c.label, c.accent, c.icon);
-  });
-  const keys = [...commands, usage[0], usage[1], contexts[0], contexts[1]];
-  const compact = v.DIAL_COMMANDS.find((c) => c.id === "compact");
-  const feedback = [
-    {
-      title: "SESSION 2/5",
-      value: "Build",
-      indicator: v.statusIndicator("running"),
-    },
-    {
-      title: "ACTION",
-      value: compact.dialLabel ?? compact.label,
-      indicator: {
-        value:
-          ((v.DIAL_COMMANDS.indexOf(compact) + 1) * 100) /
-          v.DIAL_COMMANDS.length,
-        bar_fill_c: "#2F81F7",
-      },
-    },
-    v.modelFeedback(
-      { selected: "astra", applied: "astra" },
-      v.FALLBACK_MODEL_FAMILIES.map((slug) => ({
-        slug,
-        label: slug.toUpperCase(),
-      })),
-    ),
-    v.reasoningFeedback({ selected: "high", applied: "high" }, [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-    ]),
-  ];
   return group(
     566,
     97,
     frame(862, 662) +
-      keys
+      drawKeys(plusPage)
         .map((svg, i) =>
           key(svg, 59 + 200 * (i % 4), 34 + 174 * Math.floor(i / 4), 144),
         )
@@ -362,7 +309,8 @@ function plus() {
       group(
         31,
         380,
-        rect(0, 0, 800, 100, 12, "#06090F") + feedback.map(dial).join(""),
+        rect(0, 0, 800, 100, 12, "#06090F") +
+          drawCards(plusPage).map(dial).join(""),
       ),
     0.745,
   );
@@ -370,14 +318,15 @@ function plus() {
 const dials = gallery(
   3,
   headline("STREAM DECK +", 64, 178, 425) +
-    label("Turn a dial to preview.", 66, 317, 29) +
-    label("Press to apply.", 66, 359, 29) +
-    label("The touch strip shows the session,", 66, 439, 23, muted, 500) +
-    label("action, model and reasoning level.", 66, 473, 23, muted, 500) +
+    label("Turn a dial to choose an app.", 66, 317, 29) +
+    label("Press for its next limit.", 66, 359, 29) +
+    label("One column for each app:", 66, 439, 23, muted, 500) +
+    label("usage, context and its dial.", 66, 473, 23, muted, 500) +
     plus(),
 );
 function privacyMark() {
   const rings = colors
+    .slice(0, 3)
     .map(
       (
         c,
@@ -390,39 +339,71 @@ function privacyMark() {
 }
 const privacy = gallery(
   4,
-  headline("100% LOCAL", 62, 171, 518) +
-    label("DeckMeter reads status on your Mac.", 66, 342, 29) +
-    label("No API keys. No telemetry.", 66, 388, 29) +
+  headline("JUST METERS", 62, 171, 518) +
+    label("No macOS permission. No telemetry.", 66, 342, 29) +
+    label("It never controls your apps.", 66, 388, 29) +
+    label("Usage comes from agy, Codex files and a", 66, 473, 23, muted, 500) +
     label(
-      "Your apps still connect to their providers.",
+      "Claude Code hook. OpenRouter is optional.",
       66,
-      473,
+      507,
       23,
       muted,
       500,
     ) +
     privacyMark(),
 );
-render(canvas(hero(true)), "assets/social-preview.png", 1280);
-execFileSync(magick, [
-  "assets/social-preview.png",
-  "-strip",
-  "-sampling-factor",
-  "4:4:4",
-  "-quality",
-  "94",
-  "assets/social-preview.jpg",
-]);
-render(pluginArtwork, `${directory}/app-icon.png`, 288);
-for (const [name, art] of Object.entries({
-  thumbnail: canvas(hero(false)),
-  "gallery-01-live-status": status,
-  "gallery-02-controls": controls,
-  "gallery-03-workflows": dials,
-  "gallery-04-key-actions": privacy,
-})) {
-  render(art, `${directory}/${name}.png`, 1920);
-}
-console.log(
-  "Generated DeckMeter social previews, Marketplace icon, thumbnail and four gallery images.",
+const mini = canvas(
+  brand(64, 50) +
+    headline("STREAM DECK MINI", 63, 190, 500) +
+    label("Weekly usage for three apps,", 66, 330, 27) +
+    label("and context for Claude and Codex.", 66, 367, 27) +
+    grid(drawKeys(miniPage), 3, 650, 128, 570),
 );
+const images = {
+  "assets/profile-mini.png": [mini, 1920],
+  "assets/social-preview.png": [canvas(hero(true)), 1280],
+  [`${directory}/app-icon.png`]: [pluginArtwork, 288],
+  ...Object.fromEntries(
+    Object.entries({
+      thumbnail: canvas(hero(false)),
+      "gallery-01-live-status": status,
+      "gallery-02-controls": messages,
+      "gallery-03-workflows": dials,
+      "gallery-04-key-actions": privacy,
+    }).map(([name, art]) => [`${directory}/${name}.png`, [art, 1920]]),
+  ),
+};
+// The renderer and the fonts differ between computers, so compare the drawings.
+const digests = `${JSON.stringify(
+  Object.fromEntries(
+    Object.entries(images).map(([file, [svg]]) => [
+      file,
+      createHash("sha256").update(svg).digest("hex"),
+    ]),
+  ),
+  null,
+  2,
+)}\n`;
+const record = process.env.STREAMDECK_MEDIA_RECORD ?? `${directory}/drawn.json`;
+if (process.argv.includes("--check")) {
+  if (readFileSync(record, "utf8") !== digests)
+    throw new Error(
+      "The Marketplace images are stale; run npm run marketplace:media and look at them.",
+    );
+} else {
+  mkdirSync(directory, { recursive: true });
+  for (const [file, [svg, width]] of Object.entries(images))
+    render(svg, file, width);
+  execFileSync(magick, [
+    "assets/social-preview.png",
+    "-strip",
+    "-sampling-factor",
+    "4:4:4",
+    "-quality",
+    "94",
+    "assets/social-preview.jpg",
+  ]);
+  writeFileSync(record, digests);
+  console.log(`Drew ${Object.keys(images).length} images.`);
+}

@@ -1,5 +1,4 @@
-import { writeMasterProfile } from "./lib/master-profile.mjs";
-import { sharedId, sharedProfileName } from "./lib/shared-profile.mjs";
+import { createHash } from "node:crypto";
 import {
   cp,
   mkdir,
@@ -40,30 +39,25 @@ const outputRoot = resolve(
   process.env.STREAMDECK_PROFILE_OUTPUT_ROOT ??
     join(root, "com.todd.streamdeckcodex.sdPlugin"),
 );
+function deterministicUmbrellaUuid(input) {
+  const hash = createHash("sha256").update(input).digest();
+  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[8] = (hash[8] & 0x3f) | 0x80;
+  const hex = hash.subarray(0, 16).toString("hex").toUpperCase();
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 const profiles = [
   {
     archiveName: "streamdeckcodex-plus",
-    profileDirectory: "2533E930-E936-4286-84E4-70B4A8D75417.sdProfile",
-    slug: "plus",
-    columns: 4,
-    rows: 2,
-    model: "20GBD9901",
-    name: "Stream Deck +",
+    profileDirectory: "B2667EAB-47E0-57C9-B2BE-242059240389.sdProfile",
   },
-  ...keypadProfiles.map((profile) => ({
-    ...profile,
-    archiveName: profile.archiveName,
-    profileDirectory: `${profile.archiveName}.sdProfile`,
-  })),
-];
-const allProfiles = [
-  ...profiles,
-  ...profiles.map((profile) => ({
-    ...profile,
-    sourceArchiveName: profile.archiveName,
-    archiveName: sharedProfileName(profile.archiveName),
-    profileDirectory: `${sharedId("master-v2:" + profile.profileDirectory)}.sdProfile`,
-    shared: true,
+  ...keypadProfiles.map(({ archiveName }) => ({
+    archiveName,
+    // A new layout gets new IDs. An install then adds a profile and never
+    // rewrites the pages of one that is in use.
+    // Stream Deck 8.0 import_umbrella() requires the top-level .sdProfile folder name to be a valid UUID.
+    profileDirectory: `${deterministicUmbrellaUuid(`${archiveName}:umbrella:provider-columns`)}.sdProfile`,
   })),
 ];
 const temporary = await mkdtemp(join(tmpdir(), "streamdeckcodex-profile-"));
@@ -96,28 +90,12 @@ async function normalizeArchiveTimes(directory, entries) {
 
 try {
   await mkdir(outputRoot, { recursive: true });
-  for (const profile of allProfiles) {
-    const source = join(
-      root,
-      "profile-src",
-      profile.sourceArchiveName ?? profile.archiveName,
-    );
+  for (const profile of profiles) {
+    const source = join(root, "profile-src", profile.archiveName);
     const profileRoot = join(temporary, profile.profileDirectory);
     const archive = join(temporary, `${profile.archiveName}.streamDeckProfile`);
     const output = join(outputRoot, `${profile.archiveName}.streamDeckProfile`);
-    if (profile.shared) {
-      await writeMasterProfile(
-        profileRoot,
-        profile,
-        JSON.parse(
-          await readFile(
-            join(root, "profile-src/profile-contract.json"),
-            "utf8",
-          ),
-        ),
-        join(root, "assets/profile-navigation"),
-      );
-    } else await cp(source, profileRoot, { recursive: true });
+    await cp(source, profileRoot, { recursive: true });
     const entries = [
       `${profile.profileDirectory}/`,
       ...(await archiveEntries(profileRoot)).map(

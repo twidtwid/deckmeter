@@ -1,0 +1,101 @@
+{
+  "Controllers": [
+    {
+      "Actions": {
+        "0,0": {
+          "ActionID": "5ed99b50-967b-5873-b044-0415a830bcd0",
+          "LinkedTitle": false,
+          "Name": "Claude Left",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.claude-weekly"
+        },
+        "1,0": {
+          "ActionID": "a624fc96-e663-5d11-a74e-95078b20508d",
+          "LinkedTitle": false,
+          "Name": "Codex Left",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.codex-weekly"
+        },
+        "2,0": {
+          "ActionID": "8282231b-24c8-501b-a237-2be7dc5ef6f4",
+          "LinkedTitle": false,
+          "Name": "Gemini Left",
+          "Resources": null,
+          "Settings": { "pool": "gemini" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.antigravity-usage"
+        },
+        "3,0": {
+          "ActionID": "f7ef61ef-eeda-5833-b29b-a3d3c63a3fd8",
+          "LinkedTitle": false,
+          "Name": "OpenRouter Left",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.openrouter-usage"
+        },
+        "0,1": {
+          "ActionID": "b1c2d507-030c-51af-b986-c4f4a2f20920",
+          "LinkedTitle": false,
+          "Name": "Claude Context",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.claude-context"
+        },
+        "1,1": {
+          "ActionID": "e4e15016-18a0-54dd-bd51-82aad8282a42",
+          "LinkedTitle": false,
+          "Name": "Codex Context",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.codex-context"
+        },
+        "2,1": {
+          "ActionID": "c583a7aa-48db-50f5-badb-784475e7fb21",
+          "LinkedTitle": false,
+          "Name": "Agy Claude",
+          "Resources": null,
+          "Settings": { "pool": "agy-3p" },
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.antigravity-usage"
+        },
+        "3,1": {
+          "ActionID": "9742ecf0-9ab5-5d76-8e82-1bb5ee6ccac8",
+          "LinkedTitle": false,
+          "Name": "Health",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.health"
+        },
+        "7,3": {
+          "ActionID": "fc57a846-de72-5418-8017-8beb5ab193cd",
+          "LinkedTitle": false,
+          "Name": "Dayward",
+          "Resources": null,
+          "Settings": {},
+          "State": 0,
+          "States": [{ "Image": "", "TitleAlignment": "bottom" }],
+          "UUID": "com.todd.streamdeckcodex.dayward"
+        }
+      },
+      "Type": "Keypad"
+    }
+  ],
+  "Icon": "",
+  "Name": "Meters"
+}

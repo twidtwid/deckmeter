@@ -1,0 +1,12 @@
+{
+  "Device": { "Model": "GRETSCH", "UUID": "" },
+  "InstalledByPluginUUID": "com.todd.streamdeckcodex",
+  "Name": "DeckMeter — Corsair Galleon 100 SD",
+  "Pages": {
+    "Current": "89a419d5-e9e3-501d-843a-5d439018c031",
+    "Default": "be1e3065-3d68-5b22-a26a-4c1474001951",
+    "Pages": ["89a419d5-e9e3-501d-843a-5d439018c031"]
+  },
+  "PreconfiguredName": "DeckMeter — Corsair Galleon 100 SD",
+  "Version": "3.0"
+}

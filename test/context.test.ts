@@ -1,11 +1,16 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   compactContext,
   contextDisplayFromLines,
   CONTEXT_STALE_MS,
   parseLatestContext,
+  pickContext,
   toggleContextView,
 } from "../src/lib/context.js";
+import { readLatestCodexContext } from "../src/telemetry/sources/codex.js";
 import { contextKeySvg } from "../src/lib/visuals.js";
 
 const now = Date.parse("2026-07-25T18:00:00Z");
@@ -158,5 +163,96 @@ describe("idle context display", () => {
         now,
       ),
     ).toBeUndefined();
+  });
+
+  it("reads Codex CLI session JSONL token_count directly without desktop focus", async () => {
+    const root = mkdtempSync(join(tmpdir(), "dm-codex-ctx-"));
+    const dayDir = join(root, "2026", "12", "26");
+    mkdirSync(dayDir, { recursive: true });
+    const now = Date.parse("2026-12-27T01:45:00.000Z");
+    writeFileSync(
+      join(dayDir, "rollout-2026-12-26T17-00-00-cli.jsonl"),
+      JSON.stringify({
+        timestamp: "2026-12-27T01:44:00.000Z",
+        type: "event_msg",
+        payload: {
+          type: "token_count",
+          info: {
+            last_token_usage: { total_tokens: 23690 },
+            model_context_window: 258400,
+          },
+        },
+      }) + "\n",
+    );
+    const snap = await readLatestCodexContext(now, root);
+    expect(snap).toMatchObject({
+      usedTokens: 23690,
+      maxTokens: 258400,
+      remainingPercent: 91,
+    });
+  });
+
+  it("ages an unchanged session file as the clock moves", async () => {
+    const root = mkdtempSync(join(tmpdir(), "dm-codex-age-"));
+    writeFileSync(
+      join(root, "a.jsonl"),
+      tokenEvent("2026-07-25T18:00:00Z", 25, 100),
+    );
+    const read = (ms: number) => readLatestCodexContext(now + ms, root);
+    expect(await read(0)).not.toHaveProperty("cached");
+    expect(await read(CONTEXT_STALE_MS)).not.toHaveProperty("cached");
+    expect(await read(CONTEXT_STALE_MS + 1)).toMatchObject({ cached: true });
+    expect(await read(1_000)).not.toHaveProperty("cached");
+  });
+
+  it("prefers the open chat until it is old and the CLI is newer", () => {
+    const reading = (id: string, minutesAgo: number) => ({
+      threadId: id,
+      remainingPercent: 50,
+      observedAt: now - minutesAgo * 60_000,
+    });
+    const pick = (desktop?: number, cli?: number) =>
+      pickContext(
+        desktop === undefined ? undefined : reading("desktop", desktop),
+        cli === undefined ? undefined : reading("cli", cli),
+        now,
+      );
+    expect(pick(5, 1)).toMatchObject({ threadId: "desktop" });
+    expect(pick(45, 1)).toEqual(reading("cli", 1));
+    expect(pick(45, 40)).toMatchObject({ threadId: "cli", cached: true });
+    expect(pick(45, 90)).toMatchObject({ threadId: "desktop", cached: true });
+    expect(pick(undefined, 1)).toMatchObject({ threadId: "cli" });
+    expect(pick(45)).toMatchObject({ threadId: "desktop" });
+    expect(pick()).toBeUndefined();
+  });
+
+  it("preserves an earlier valid sample when a later event is future-dated, then adopts it once the clock catches up", async () => {
+    const root = mkdtempSync(join(tmpdir(), "dm-codex-future-"));
+    const t0 = "2026-07-25T18:00:00.000Z";
+    const tPlus5m = "2026-07-25T18:05:00.000Z";
+    writeFileSync(
+      join(root, "session.jsonl"),
+      `${tokenEvent(t0, 20, 100)}\n${tokenEvent(tPlus5m, 65, 100)}\n`,
+    );
+    const t0Ms = Date.parse(t0);
+    const tPlus5mMs = Date.parse(tPlus5m);
+
+    // At t=0, the +5m event is beyond the 60s skew window, so the t=0 sample is returned.
+    const atT0 = await readLatestCodexContext(t0Ms, root);
+    expect(atT0).toMatchObject({
+      usedTokens: 20,
+      maxTokens: 100,
+      remainingPercent: 80,
+      observedAt: t0Ms,
+    });
+
+    // Once the clock advances past t=+5m, the cached +5m sample becomes eligible without re-reading.
+    const atT5 = await readLatestCodexContext(tPlus5mMs + 1_000, root);
+    expect(atT5).toMatchObject({
+      usedTokens: 65,
+      maxTokens: 100,
+      remainingPercent: 35,
+      observedAt: tPlus5mMs,
+    });
   });
 });

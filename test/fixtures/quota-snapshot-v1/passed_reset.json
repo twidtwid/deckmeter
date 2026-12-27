@@ -1,0 +1,65 @@
+{
+  "now": "2026-01-01T12:00:00Z",
+  "input": {
+    "v": 1,
+    "at": "2026-01-01T11:59:45Z",
+    "pools": {
+      "gemini": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T11:59:45Z",
+        "limit_reached": false,
+        "windows": [
+          {
+            "id": "gemini-weekly",
+            "remaining": 0.5,
+            "resets_at": "2026-01-02T05:00:00Z",
+            "length_s": 604800
+          },
+          {
+            "id": "gemini-5h",
+            "remaining": 0.1,
+            "resets_at": "2026-01-01T11:59:50Z",
+            "length_s": 18000
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "pools": {
+      "gemini": {
+        "missing": false,
+        "windows": [
+          {
+            "remaining": 0.5,
+            "assumed_reset": false
+          },
+          {
+            "remaining": 1.0,
+            "assumed_reset": true
+          }
+        ]
+      },
+      "agy-3p": {
+        "missing": true,
+        "windows": []
+      },
+      "codex": {
+        "missing": true,
+        "windows": []
+      },
+      "claude": {
+        "missing": true,
+        "windows": []
+      },
+      "openrouter": {
+        "missing": true,
+        "windows": []
+      },
+      "cursor": {
+        "missing": true,
+        "windows": []
+      }
+    }
+  }
+}

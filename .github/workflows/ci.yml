@@ -32,18 +32,46 @@ jobs:
           path: ~/Library/Caches/Homebrew
           key: brew-${{ runner.os }}-librsvg-imagemagick
 
-      - name: Cache Swift module cache
-        uses: actions/cache@v6
-        with:
-          path: .cache/clang-modules
-          key: swift-modules-${{ runner.os }}-${{ hashFiles('native/*.swift') }}
-
       - name: Install visual QA tools
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew install librsvg imagemagick
 
       - name: Run verification gate
-        env:
-          CLANG_MODULE_CACHE_PATH: ${{ github.workspace }}/.cache/clang-modules
         run: npm run check
+
+  command-line:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build:bundle
+
+      - name: Test
+        run: npx vitest run --project unit test/telemetry test/cli test/hook
+
+      - name: Run with no saved data
+        run: |
+          code=0
+          node com.todd.streamdeckcodex.sdPlugin/bin/deckmeter.mjs quota --json || code=$?
+          test "$code" -eq 3

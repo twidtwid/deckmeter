@@ -1,0 +1,55 @@
+{
+  "now": "2026-01-01T12:00:00Z",
+  "input": {
+    "v": 1,
+    "at": "2026-01-01T11:59:45Z",
+    "pools": {
+      "claude": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T11:50:00Z",
+        "limit_reached": false,
+        "windows": [
+          {
+            "id": "7d",
+            "remaining": 0.62,
+            "resets_at": "2026-01-03T10:00:00Z",
+            "length_s": 604800
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "pools": {
+      "gemini": {
+        "missing": true,
+        "windows": []
+      },
+      "agy-3p": {
+        "missing": true,
+        "windows": []
+      },
+      "codex": {
+        "missing": true,
+        "windows": []
+      },
+      "claude": {
+        "missing": false,
+        "windows": [
+          {
+            "remaining": 0.62,
+            "assumed_reset": false
+          }
+        ]
+      },
+      "openrouter": {
+        "missing": true,
+        "windows": []
+      },
+      "cursor": {
+        "missing": true,
+        "windows": []
+      }
+    }
+  }
+}

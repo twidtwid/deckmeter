@@ -2,6 +2,42 @@
 
 All notable changes to this project are documented here.
 
+## 0.6.0
+
+It was too hard to keep up with fragile app scraping and automation. We removed
+desktop controls so we could focus on reliable usage and context meters.
+
+**Removed**
+
+- Desktop controls: permission modes, model and effort dials, commands, workflow keys, session opening and push-to-talk. Old keys and dials show **RETIRED** and do nothing.
+- Agent Status and Agent Navigator.
+- Reset credits, Antigravity Context and the shared Claude and Codex profiles.
+- The Accessibility helper and the background job. DeckMeter needs no macOS permission. See [upgrading](README.md#upgrading-from-03).
+
+If you need the desktop controls, keep [0.3.3](https://github.com/twidtwid/deckmeter/releases/tag/v0.3.3).
+
+**Changed**
+
+- Usage keys read each app's own command-line tool or files. No desktop app needs to be open. See [usage setup](README.md#usage-setup).
+- **Claude Left and Claude Context need a one-time hook**, and Claude Code in a terminal. Claude Desktop alone is not enough.
+- Live Usage and Live Context no longer follow the active app. Choose one in the inspector.
+- Usage keys show the age of an old reading, and say what to fix when there is none.
+- **DeckMeter Health** checks each usage source, and the Claude hook. It shows **OLD HELPER** until you run `deckmeter cleanup-legacy`.
+- **DeckMeter Health** shows **ALL OK**, or how many checks need you.
+- Antigravity's Claude limits are named **AGY CLAUDE**.
+- Codex Context follows a newer terminal session when the open chat is old.
+- Each bundled profile is one page of meters, with one column for each app. Your own profiles do not change.
+
+**Added**
+
+- **OpenRouter Left** key, and **Quota Dial** for Stream Deck + and Corsair Galleon 100 SD. Each dial draws a card that matches the keys.
+- Press **OpenRouter Left** for the amount spent today, this week and this month.
+- When an app reports only one limit, press its key for the day and time it resets.
+- A bundled profile for the Corsair Galleon 100 SD.
+- A **Dayward** key, from the maker of DeckMeter. Remove it if you want the space.
+- A command line: `deckmeter quota`, `status` and `config`. See [Command line](README.md#command-line).
+- Optionally show another machine's usage. This Mac stays the default.
+
 ## 0.3.3 — 2026-12-21
 
 - All 18 action tooltips identify the app, key or dial, and what happens when you press or turn it. Workflow Key is marked profile-only.

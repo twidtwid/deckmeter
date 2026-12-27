@@ -2,19 +2,17 @@
 
 ## Lucide icons
 
-All pictograms are generated from `lucide-static` v1.85.0, under the ISC
+All pictograms are generated from `lucide-static`, under the ISC
 License. Copyright © 2026 Lucide Icons and Contributors; icons derived from
 Feather are © 2013–present Cole Bemis under the MIT License. The bundled
 `THIRD_PARTY_LICENSES.txt` carries the full text.
 
 ## Barlow
 
-The YEET and YOLO wordmarks are vector outlines generated from Barlow Condensed
-Black Italic by Jeremy Tribby and contributors. Barlow is licensed under the
-SIL Open Font License 1.1; the bundled license is at
-`assets/fonts/barlow-condensed/OFL.txt`. The profile embeds only generated
-letterform paths, so the result is a deterministic graphic and has no runtime
-font dependency.
+The headlines in the Marketplace images are outlines from Barlow Condensed Black
+Italic by Jeremy Tribby and contributors, under the SIL Open Font License 1.1.
+The license is at `assets/fonts/barlow-condensed/OFL.txt`. The plugin does not
+contain the font.
 
 This project is an independent implementation. It does not contain source or
 assets from the installed ChatGPT/Codex desktop application or Codex Micro.

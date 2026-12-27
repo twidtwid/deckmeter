@@ -8,31 +8,23 @@ type ProfileDevice = {
   archiveName: string;
   columns: number;
   deviceType: number;
+  dials?: boolean;
+  encoderColumns?: number;
+  encoderRows?: number;
+  encoders?: Array<{
+    name: string;
+    settings: Record<string, unknown>;
+    uuid: string;
+  }>;
   model: string;
   name: string;
   rows: number;
   slug: string;
 };
 
-type ProfileKey = {
-  actionId: string;
-  name: string;
-  settings: Record<string, unknown>;
-  uuid: string;
-};
-
-type ProfilePage = {
-  id: string;
-  keys: ProfileKey[];
-  name: string;
-};
-
 const configuration = JSON.parse(
   readFileSync(resolve("profile-src/keypad-profiles.json"), "utf8"),
 ) as { devices: ProfileDevice[] };
-const contract = JSON.parse(
-  readFileSync(resolve("profile-src/profile-contract.json"), "utf8"),
-) as { pages: ProfilePage[] };
 const pluginManifest = JSON.parse(
   readFileSync(
     resolve("com.todd.streamdeckcodex.sdPlugin/manifest.json"),
@@ -46,7 +38,7 @@ afterEach(() => {
 });
 
 describe("bundled keypad profiles", () => {
-  it("declares a model-specific profile for every keypad-only device", () => {
+  it("declares a model-specific profile for every device", () => {
     for (const device of configuration.devices) {
       expect(pluginManifest.Profiles).toContainEqual({
         AutoInstall: true,
@@ -58,30 +50,7 @@ describe("bundled keypad profiles", () => {
     }
   });
 
-  it("keeps the live controls first, followed by sessions and workflows", () => {
-    const expected = [
-      ...contract.pages[1]!.keys,
-      ...contract.pages[0]!.keys,
-      ...contract.pages.slice(2).flatMap((page) => page.keys),
-    ].map(actionIdentity);
-
-    for (const device of configuration.devices) {
-      const source = loadSource(device);
-      const pages = source.manifest.Pages.Pages.map((id) =>
-        loadPage(device, id),
-      );
-      const actual = pages.flatMap((page) =>
-        orderedActions(page).map((action) => ({
-          name: action.Name,
-          settings: action.Settings,
-          uuid: action.UUID,
-        })),
-      );
-      expect(actual, device.name).toEqual(expected);
-    }
-  });
-
-  it("uses only row-major keypad controllers and a hidden V3 default page", () => {
+  it("uses valid positions, empty dials and a hidden V3 default page", () => {
     for (const device of configuration.devices) {
       const capacity = device.columns * device.rows;
       const source = loadSource(device);
@@ -90,29 +59,74 @@ describe("bundled keypad profiles", () => {
       expect(source.manifest.Device.Model, device.name).toBe(device.model);
       expect(Pages.Current, device.name).toBe(Pages.Pages[0]);
       expect(Pages.Pages, device.name).not.toContain(Pages.Default);
+      const defaultDials = device.dials
+        ? [{ Actions: null, Type: "Encoder" }]
+        : [];
       const defaultPage = loadPage(device, Pages.Default);
       expect(defaultPage.Controllers).toEqual([
         { Actions: null, Type: "Keypad" },
+        ...defaultDials,
       ]);
 
       const actionIds = new Set<string>();
       for (const pageId of Pages.Pages) {
         const page = loadPage(device, pageId);
-        expect(page.Controllers, `${device.name}: ${page.Name}`).toHaveLength(
-          1,
-        );
         expect(page.Controllers[0]!.Type).toBe("Keypad");
         const entries = orderedActionEntries(page);
         expect(entries.length).toBeLessThanOrEqual(capacity);
-        expect(entries.map(([position]) => position)).toEqual(
-          entries.map((_, index) => positionFor(index, device.columns)),
-        );
-        for (const [, action] of entries) {
+        for (const [position, action] of entries) {
+          const [col = -1, row = -1] = position.split(",").map(Number);
+          expect(col, `${device.name} col ${position}`).toBeGreaterThanOrEqual(
+            0,
+          );
+          expect(col, `${device.name} col ${position}`).toBeLessThan(
+            device.columns,
+          );
+          expect(row, `${device.name} row ${position}`).toBeGreaterThanOrEqual(
+            0,
+          );
+          expect(row, `${device.name} row ${position}`).toBeLessThan(
+            device.rows,
+          );
           expect(action.ActionID).toMatch(
             /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
           );
           expect(actionIds.has(action.ActionID), action.ActionID).toBe(false);
           actionIds.add(action.ActionID);
+        }
+        if (device.encoders) {
+          expect(page.Controllers).toHaveLength(2);
+          const enc = page.Controllers[1]!;
+          expect(enc.Type).toBe("Encoder");
+          const encEntries = Object.entries(enc.Actions ?? {});
+          const encCols = device.encoderColumns ?? device.encoders.length;
+          const encRows = device.encoderRows ?? 1;
+          expect(encEntries).toHaveLength(device.encoders.length);
+          expect(encEntries.length).toBeLessThanOrEqual(encCols * encRows);
+          for (const [position, action] of encEntries) {
+            const [col = -1, row = -1] = position.split(",").map(Number);
+            expect(
+              col,
+              `${device.name} enc col ${position}`,
+            ).toBeGreaterThanOrEqual(0);
+            expect(col, `${device.name} enc col ${position}`).toBeLessThan(
+              encCols,
+            );
+            expect(
+              row,
+              `${device.name} enc row ${position}`,
+            ).toBeGreaterThanOrEqual(0);
+            expect(row, `${device.name} enc row ${position}`).toBeLessThan(
+              encRows,
+            );
+            expect(action.ActionID).toMatch(
+              /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+            );
+            expect(actionIds.has(action.ActionID), action.ActionID).toBe(false);
+            actionIds.add(action.ActionID);
+          }
+        } else {
+          expect(page.Controllers.slice(1), device.name).toEqual(defaultDials);
         }
       }
     }
@@ -129,6 +143,7 @@ describe("bundled keypad profiles", () => {
     });
     expect(result.status, result.stderr).toBe(0);
 
+    const umbrellaUuids = new Set<string>();
     for (const archiveName of [
       "streamdeckcodex-plus",
       ...configuration.devices.map((device) => device.archiveName),
@@ -139,17 +154,112 @@ describe("bundled keypad profiles", () => {
         encoding: "utf8",
       });
       expect(verification.status, verification.stderr).toBe(0);
+      const listing = spawnSync("/usr/bin/unzip", ["-Z1", archive], {
+        encoding: "utf8",
+      });
+      expect(listing.status, listing.stderr).toBe(0);
+      const topLevels = new Set(
+        listing.stdout
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => line.split("/")[0]),
+      );
+      expect([...topLevels], archiveName).toHaveLength(1);
+      const [rootDir] = [...topLevels];
+      expect(rootDir, archiveName).toMatch(
+        /^[0-9A-F]{8}-[0-9A-F]{4}-[1-5][0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}\.sdProfile$/,
+      );
+      expect(umbrellaUuids.has(rootDir!), rootDir).toBe(false);
+      umbrellaUuids.add(rootDir!);
+    }
+  });
+
+  it("ships up-to-date .streamDeckProfile ZIPs with Dayward bottom-right on all 6 devices", () => {
+    const expected: Record<
+      string,
+      { daywardAt: string; absent?: string; checkRow3Empty?: boolean }
+    > = {
+      "streamdeckcodex-plus": {
+        daywardAt: "3,1",
+        absent: "com.todd.streamdeckcodex.health",
+      },
+      "streamdeckcodex-neo": { daywardAt: "3,1" },
+      "streamdeckcodex-mini": {
+        daywardAt: "2,1",
+        absent: "com.todd.streamdeckcodex.openrouter-usage",
+      },
+      "streamdeckcodex-galleon": { daywardAt: "2,2", checkRow3Empty: true },
+      "streamdeckcodex-stream-deck": { daywardAt: "4,2" },
+      "streamdeckcodex-xl": { daywardAt: "7,3" },
+    };
+
+    for (const [archiveName, rule] of Object.entries(expected)) {
+      const archive = resolve(
+        "com.todd.streamdeckcodex.sdPlugin",
+        `${archiveName}.streamDeckProfile`,
+      );
+      expect(existsSync(archive), archiveName).toBe(true);
+      const rootManifest = JSON.parse(
+        readFileSync(
+          resolve("profile-src", archiveName, "manifest.json"),
+          "utf8",
+        ),
+      ) as { Pages: { Pages: string[] } };
+      const pageId = rootManifest.Pages.Pages[0]!;
+      const srcPage = JSON.parse(
+        readFileSync(
+          resolve(
+            "profile-src",
+            archiveName,
+            "Profiles",
+            pageId,
+            "manifest.json",
+          ),
+          "utf8",
+        ),
+      ) as {
+        Controllers: Array<{
+          Type: string;
+          Actions: null | Record<string, ProfileAction>;
+        }>;
+      };
+      const listing = spawnSync("/usr/bin/unzip", ["-Z1", archive], {
+        encoding: "utf8",
+      });
+      expect(listing.status, listing.stderr).toBe(0);
+      const entry = listing.stdout
+        .split("\n")
+        .map((line) => line.trim())
+        .find((line) => line.endsWith(`/Profiles/${pageId}/manifest.json`));
+      expect(entry, `${archiveName} missing page ${pageId}`).toBeDefined();
+      const extracted = spawnSync("/usr/bin/unzip", ["-p", archive, entry!], {
+        encoding: "utf8",
+      });
+      expect(extracted.status, extracted.stderr).toBe(0);
+      const zipPage = JSON.parse(extracted.stdout) as typeof srcPage;
+      expect(zipPage, `${archiveName} ZIP is stale vs profile-src`).toEqual(
+        srcPage,
+      );
+
+      const keypad =
+        zipPage.Controllers.find((c) => c.Type === "Keypad")?.Actions ?? {};
+      expect(keypad[rule.daywardAt]?.UUID, archiveName).toBe(
+        "com.todd.streamdeckcodex.dayward",
+      );
+      const uuids = Object.values(keypad).map((a) => a.UUID);
+      if (rule.absent) expect(uuids, archiveName).not.toContain(rule.absent);
+      if (rule.checkRow3Empty) {
+        for (const pos of Object.keys(keypad)) {
+          expect(
+            Number(pos.split(",")[1]),
+            `${archiveName} ${pos}`,
+          ).toBeLessThan(3);
+        }
+      }
     }
   });
 });
-
-function actionIdentity(action: ProfileKey) {
-  return {
-    name: action.name,
-    settings: action.settings,
-    uuid: action.uuid,
-  };
-}
 
 function loadSource(device: ProfileDevice) {
   return {
@@ -193,10 +303,6 @@ type ProfileAction = {
   UUID: string;
 };
 
-function orderedActions(page: ReturnType<typeof loadPage>) {
-  return orderedActionEntries(page).map(([, action]) => action);
-}
-
 function orderedActionEntries(page: ReturnType<typeof loadPage>) {
   return Object.entries(page.Controllers[0]!.Actions ?? {}).sort(
     ([left], [right]) => comparePositions(left, right),
@@ -207,8 +313,4 @@ function comparePositions(left: string, right: string) {
   const [leftX = 0, leftY = 0] = left.split(",").map(Number);
   const [rightX = 0, rightY = 0] = right.split(",").map(Number);
   return leftY - rightY || leftX - rightX;
-}
-
-function positionFor(index: number, columns: number) {
-  return `${index % columns},${Math.floor(index / columns)}`;
 }

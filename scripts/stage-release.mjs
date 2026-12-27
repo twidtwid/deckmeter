@@ -9,16 +9,9 @@ const pluginPackage = resolve(
 const keypadProfiles = JSON.parse(
   await readFile(resolve("profile-src", "keypad-profiles.json"), "utf8"),
 );
-const legacyProfileNames = [
+const profileNames = [
   ...keypadProfiles.devices.map((device) => device.archiveName),
   "streamdeckcodex-plus",
-];
-
-const profileNames = [
-  ...legacyProfileNames,
-  ...legacyProfileNames.map((name) =>
-    name.replace("streamdeckcodex-", "streamdeckai-"),
-  ),
 ];
 
 await mkdir(resolve("dist"), { recursive: true });
@@ -32,7 +25,14 @@ for (const profileName of profileNames) {
   profileDestinations.push(profileDestination);
 }
 
-const artifacts = [pluginPackage, ...profileDestinations];
+// The command line also runs on machines with no Stream Deck.
+const commandLine = resolve("dist", "deckmeter.mjs");
+await copyFile(
+  resolve("com.todd.streamdeckcodex.sdPlugin", "bin", "deckmeter.mjs"),
+  commandLine,
+);
+
+const artifacts = [pluginPackage, ...profileDestinations, commandLine];
 const sums = [];
 for (const artifact of artifacts) {
   const digest = createHash("sha256")

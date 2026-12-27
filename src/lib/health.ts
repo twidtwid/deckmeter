@@ -1,91 +1,121 @@
-import type { CodexStore } from "./codex-store.js";
-import { BUILD_INFO, type BuildInfo } from "./build-info.js";
-import { inputReleaseSnapshot } from "./automation.js";
-import { ready, unavailable, type Availability } from "./availability.js";
+import type { LegacyState } from "../cli/cleanup-legacy.js";
+import type { Cached, ErrorCode } from "../telemetry/cache.js";
+import { sourceFor } from "../telemetry/collect.js";
+import type { Config } from "../telemetry/config.js";
+import type { PoolName } from "../telemetry/contract.js";
+import { meterView, PROBLEM, type MeterView } from "../telemetry/view.js";
 
-export const HEALTH_COMPONENTS = [
-  "focus",
-  "permissions",
-  "context",
-  "model",
-  "reasoning",
-  "usage",
-  "input",
-  "store",
-] as const;
-
-export type HealthComponent = (typeof HEALTH_COMPONENTS)[number];
-export type HealthSnapshot = Readonly<{
-  build: BuildInfo;
-  observedAt: number;
-  components: Record<HealthComponent, Availability<string>>;
-}>;
-
-function summarize<T>(
-  availability: Availability<T>,
-  value: (readyValue: T) => string,
-): Availability<string> {
-  return availability.state === "ready"
-    ? ready(value(availability.value), availability.observedAt)
-    : availability;
+export interface HealthItem {
+  name: string;
+  value: string;
+  healthy: boolean;
 }
 
-/**
- * Summarize what the store last observed. This reads only cached state, so
- * the per-tick transition log costs no native or child-process work. A caller
- * that wants a live snapshot (the doctor) observes the store first.
- */
-export function collectHealth(store: CodexStore): HealthSnapshot {
-  const composer = store.liveComposerAvailability();
-  const input = inputReleaseSnapshot();
-  const inputHealth: Availability<string> = input.held
-    ? unavailable(
-        input.lastRecord?.result === "failed" ? "not-exposed" : "busy",
-      )
-    : ready(input.lastRecord?.result ?? "released");
+export const HEALTH_POOLS = [
+  "claude",
+  "codex",
+  "gemini",
+  "openrouter",
+] as const satisfies readonly PoolName[];
+
+const NAME: Record<(typeof HEALTH_POOLS)[number], string> = {
+  claude: "CLAUDE",
+  codex: "CODEX",
+  gemini: "ANTIGRAVITY",
+  openrouter: "OPENROUTER",
+};
+
+const ERROR: Record<ErrorCode, string> = {
+  signed_out: "SIGN IN",
+  cli_not_found: "NO CLI",
+  no_key: "NO KEY",
+  offline: "OFFLINE",
+  timeout: "TIMEOUT",
+  bad_output: "BAD OUTPUT",
+  refused: "REFUSED",
+  ...PROBLEM,
+};
+
+/** What the Health key and the doctor show, from what was last read. */
+export function collectHealth(options: {
+  cached: Cached;
+  config: Config;
+  now: number;
+  hook: "installed" | "external" | "absent";
+  legacy: LegacyState;
+}): HealthItem[] {
+  const { cached, config, now, hook, legacy } = options;
+  const items = HEALTH_POOLS.map((pool): HealthItem => {
+    const { state } = cached.snapshot.pools[pool];
+    const source = sourceFor(config, pool);
+    const error = source ? cached.sources[source]?.error : undefined;
+    const { value } = meterView(pool, 0, cached, config, now);
+    return {
+      name: NAME[pool],
+      value: error
+        ? ERROR[error]
+        : state === "stale"
+          ? "STALE"
+          : /^[$\d]/.test(value)
+            ? `${value} LEFT`
+            : value,
+      healthy: !error && (state === "fresh" || state === "estimated"),
+    };
+  });
+  items.push({
+    name: "CLAUDE HOOK",
+    value: hook === "absent" ? "NOT INSTALLED" : hook.toUpperCase(),
+    healthy: hook !== "absent",
+  });
+  // First, so that nobody has to look for it.
+  if (legacy === "installed")
+    items.unshift({ name: "OLD HELPER", value: "REMOVE", healthy: false });
+  return items;
+}
+
+/** Summary card for the Health key (step 0): uniform DeckMeter meter grammar. */
+export function healthSummaryView(items: readonly HealthItem[]): MeterView {
+  const total = items.length;
+  const ok = items.filter((item) => item.healthy).length;
+  const issues = total - ok;
+  if (issues === 0) {
+    return {
+      heading: "HEALTH",
+      value: "ALL OK",
+      footer: `${ok}/${total} READY`,
+      bar: 1,
+      tone: "ok",
+    };
+  }
   return {
-    build: BUILD_INFO,
-    observedAt: Date.now(),
-    components: {
-      focus:
-        composer.state === "ready"
-          ? ready("focused", composer.observedAt)
-          : composer,
-      permissions: summarize(store.permissionAvailability(), (mode) => mode),
-      context: summarize(
-        store.contextAvailability(),
-        (snapshot) => `${snapshot.remainingPercent}% left`,
-      ),
-      model: summarize(
-        store.modelAvailability(),
-        (snapshot) => snapshot.current || "available",
-      ),
-      reasoning: summarize(store.reasoningAvailability(), (snapshot) =>
-        snapshot.modelDefault ? "MODEL DEFAULT" : snapshot.current,
-      ),
-      usage: summarize(
-        store.usageAvailabilityCached(),
-        (snapshot) => `${Math.round(100 - snapshot.usedPercent)}% left`,
-      ),
-      input: inputHealth,
-      store: summarize(store.storeAvailability(), (value) => value),
-    },
+    heading: "HEALTH",
+    value: issues === 1 ? "1 ISSUE" : `${issues} ISSUES`,
+    footer: `${ok}/${total} READY`,
+    bar: total > 0 ? ok / total : 0,
+    tone: "low",
+  };
+}
+
+/** Detail card for an individual health check when cycling with key presses. */
+export function healthItemView(item: HealthItem): MeterView {
+  return {
+    heading: item.name,
+    value: item.healthy ? "OK" : item.value,
+    footer: item.healthy ? item.value : "CHECK",
+    bar: item.healthy ? 1 : 0,
+    tone: item.healthy ? "ok" : "low",
   };
 }
 
 export class HealthTransitionLogger {
-  readonly #previous = new Map<HealthComponent, string>();
+  readonly #previous = new Map<string, string>();
 
-  observe(snapshot: HealthSnapshot, log: (message: string) => void): void {
-    for (const component of HEALTH_COMPONENTS) {
-      const availability = snapshot.components[component];
-      const state =
-        availability.state === "ready"
-          ? "ready"
-          : (`unavailable:${availability.reason}` as const);
-      if (this.#previous.get(component) === state) continue;
-      this.#previous.set(component, state);
-      log(`Health ${component} changed to ${state}`);
+  observe(items: readonly HealthItem[], log: (message: string) => void): void {
+    for (const { name, value, healthy } of items) {
+      const state = healthy ? "OK" : value;
+      if (this.#previous.get(name) === state) continue;
+      this.#previous.set(name, state);
+      log(`Health: ${name} is ${state}`);
     }
   }
 }

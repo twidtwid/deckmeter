@@ -116,6 +116,25 @@ function storeFor(databasePath: string, activeId?: string): CodexStore {
   });
 }
 
+/** The threads that can be the open chat, newest first. */
+function visibleIds(databasePath: string): string[] {
+  const database = new DatabaseSync(databasePath);
+  const rows = database
+    .prepare("SELECT id FROM threads ORDER BY recency_at_ms DESC")
+    .all() as Array<{ id: string }>;
+  database.close();
+  return rows
+    .map(({ id }) => id)
+    .filter((id) => {
+      const store = storeFor(databasePath, id);
+      try {
+        return store.focusedThread()?.id === id;
+      } finally {
+        store.close();
+      }
+    });
+}
+
 const FULL_SCHEMA: ExtraColumn[] = ["thread_source", "source", "agent_path"];
 
 describe("user-facing thread filter", () => {
@@ -138,14 +157,7 @@ describe("user-facing thread filter", () => {
         },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "user",
-      ]);
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["user"]);
   });
 
   it("excludes Guardian and Guardian2 reviewers via source.subagent JSON", () => {
@@ -173,14 +185,7 @@ describe("user-facing thread filter", () => {
         },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "user",
-      ]);
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["user"]);
   });
 
   it("excludes a nested agent_path sub-session without using its title", () => {
@@ -202,14 +207,7 @@ describe("user-facing thread filter", () => {
         },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "user",
-      ]);
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["user"]);
   });
 
   it("excludes a spawn-edge child even when other metadata looks like a user chat", () => {
@@ -233,14 +231,7 @@ describe("user-facing thread filter", () => {
         },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "parent",
-      ]);
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["parent"]);
   });
 
   it("keeps a genuine user chat titled Guardian", () => {
@@ -266,51 +257,7 @@ describe("user-facing thread filter", () => {
         },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "named-guardian",
-      ]);
-    } finally {
-      store.close();
-    }
-  });
-
-  it("fills the 12-row limit with user threads even when newer sub-sessions exist", () => {
-    const now = Date.now();
-    const threads: FixtureThread[] = [];
-    for (let index = 0; index < 20; index += 1) {
-      threads.push({
-        id: `sub-${index}`,
-        title: "Guardian",
-        recencyAtMs: now + 100 + index,
-        threadSource: "subagent",
-        source: JSON.stringify({ subagent: { other: "guardian" } }),
-        agentPath: "/root/guardian",
-      });
-    }
-    for (let index = 0; index < 12; index += 1) {
-      threads.push({
-        id: `user-${index}`,
-        title: `User ${index}`,
-        recencyAtMs: now + index,
-        threadSource: "user",
-        source: "cli",
-        agentPath: "/root",
-      });
-    }
-    const { databasePath } = createFixture({
-      extraColumns: FULL_SCHEMA,
-      threads,
-    });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual(
-        Array.from({ length: 12 }, (_, index) => `user-${11 - index}`),
-      );
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["named-guardian"]);
   });
 
   it("still lists threads on an older schema that lacks the extra columns", () => {
@@ -322,15 +269,7 @@ describe("user-facing thread filter", () => {
         { id: "guardian-title", title: "Guardian", recencyAtMs: now + 1 },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "guardian-title",
-        "older",
-      ]);
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["guardian-title", "older"]);
   });
 
   it("still lists threads when thread_spawn_edges is absent", () => {
@@ -353,14 +292,7 @@ describe("user-facing thread filter", () => {
         },
       ],
     });
-    const store = storeFor(databasePath);
-    try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "user",
-      ]);
-    } finally {
-      store.close();
-    }
+    expect(visibleIds(databasePath)).toEqual(["user"]);
   });
 
   it("keeps a parent chat once when a Guardian child has duplicate spawn edges", () => {
@@ -398,9 +330,7 @@ describe("user-facing thread filter", () => {
     extra.close();
     const store = storeFor(databasePath, "guardian-child");
     try {
-      expect(store.recentThreads(12).map((thread) => thread.id)).toEqual([
-        "parent",
-      ]);
+      expect(visibleIds(databasePath)).toEqual(["parent"]);
       expect(store.focusedThread()).toBeUndefined();
     } finally {
       store.close();
@@ -436,7 +366,6 @@ describe("user-facing thread filter", () => {
       expect(skipped.focusedThread()).toBeUndefined();
       expect(focusedUser.focusedThread()).toMatchObject({
         id: "named-guardian",
-        title: "Guardian",
       });
     } finally {
       skipped.close();

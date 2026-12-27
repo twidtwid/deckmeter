@@ -1,55 +1,7 @@
-import type {
-  AgentSnapshot,
-  AgentStatus,
-  ContextSnapshot,
-  SessionSnapshot,
-  UsageSnapshot,
-} from "../types.js";
-import type { AvailabilityReason } from "./availability.js";
-import {
-  compactContext,
-  compactTokenCount,
-  type ContextView,
-} from "./context.js";
-import type { CodexApprovalMode } from "./codex-ui-control.js";
-import { LUCIDE_PATHS } from "./lucide-paths.js";
-import { WORDMARK_PATHS } from "./wordmark-paths.js";
-
-export const STATUS_COLOR: Record<AgentStatus, string> = {
-  off: "#000000",
-  idle: "#FFFFFF",
-  unread: "#9BF396",
-  thinking: "#9CD5FE",
-  running: "#9CD5FE",
-  "needs-input": "#FFD0B8",
-  error: "#FF7373",
-};
-
-const NEEDS_INPUT_OUTLINE = "#9A5B45";
-const NEEDS_INPUT_TEXT = "#E7A589";
-const PRIMARY_LABEL_SIZE = 16;
-const WRAPPED_LABEL_SIZE = 15;
-const SECONDARY_LABEL_SIZE = 10;
-
-export const STATUS_LABEL: Record<AgentStatus, string> = {
-  off: "Empty slot",
-  idle: "Idle",
-  unread: "Unread",
-  thinking: "Thinking",
-  running: "Running",
-  "needs-input": "Needs input",
-  error: "Error",
-};
-
-const STATUS_ICON: Record<AgentStatus, string> = {
-  off: "status-off",
-  idle: "status-idle",
-  unread: "status-unread",
-  thinking: "status-thinking",
-  running: "status-running",
-  "needs-input": "status-needs-input",
-  error: "status-error",
-};
+import type { ContextSnapshot } from "../types.js";
+import type { PoolName } from "../telemetry/contract.js";
+import type { MeterView } from "../telemetry/view.js";
+import { compactContext, type ContextView } from "./context.js";
 
 function escapeXml(value: string): string {
   return value.replace(
@@ -65,213 +17,9 @@ function escapeXml(value: string): string {
   );
 }
 
-function titleLines(title: string): [string, string] {
-  const words = title.replace(/\s+/g, " ").trim().split(" ");
-  let first = "";
-  let second = "";
-  let fillingSecond = false;
-  for (const word of words) {
-    if (!fillingSecond) {
-      const candidate = `${first} ${word}`.trim();
-      if (candidate.length <= 12) {
-        first = candidate;
-        continue;
-      }
-      fillingSecond = true;
-    }
-    const candidate = `${second} ${word}`.trim();
-    if (candidate.length > 12) break;
-    second = candidate;
-  }
-  return [first || "Codex", second];
-}
-
 export function svgDataUrl(svg: string): string {
   return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
 }
-
-export function agentKeySvg(
-  snapshot?: AgentSnapshot | SessionSnapshot,
-  slot = 0,
-): string {
-  const status = snapshot?.status ?? "off";
-  const color = STATUS_COLOR[status];
-  const label = snapshot
-    ? "sessionLabel" in snapshot
-      ? snapshot.sessionLabel
-      : snapshot.displayTitle
-    : "New chat";
-  const isActive =
-    snapshot && "isActive" in snapshot ? snapshot.isActive : false;
-  const pulse = status === "thinking" || status === "running";
-  const accent = isActive
-    ? "#FFFFFF"
-    : status === "off"
-      ? "#30363D"
-      : status === "needs-input"
-        ? NEEDS_INPUT_OUTLINE
-        : color;
-  const glyphColor = status === "off" ? "#8D97A5" : color;
-  const statusText =
-    status === "off"
-      ? "#AAB3BF"
-      : status === "needs-input"
-        ? NEEDS_INPUT_TEXT
-        : color;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
-    <rect width="144" height="144" fill="#090B0F"/>
-    <rect x="18" y="14" width="108" height="3" rx="1.5" fill="${accent}"${pulse ? ' opacity=".9"' : ""}/>
-    ${isActive ? '<text x="18" y="31" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="800" letter-spacing=".6">NOW</text>' : ""}
-    ${commandIcon(STATUS_ICON[status], glyphColor, 30, 2.7)}
-    <text x="72" y="114" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="18" font-weight="800">${escapeXml(label)}</text>
-    <text x="72" y="130" text-anchor="middle" fill="${statusText}" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="750" letter-spacing=".35">${escapeXml(STATUS_LABEL[status].toUpperCase())}</text>
-    ${isActive ? "" : `<text x="126" y="31" text-anchor="end" fill="#AAB3BF" font-family="monospace" font-size="12">${slot + 1}</text>`}
-  </svg>`;
-}
-
-function commandIcon(
-  icon: string,
-  accent: string,
-  top = 16,
-  scale = 3,
-  filled = false,
-): string {
-  const lucide = LUCIDE_PATHS[icon] ?? LUCIDE_PATHS.command;
-  if (!lucide) throw new Error(`Missing Lucide icon mapping: ${icon}`);
-  const normalizedScale = Number(scale.toFixed(2));
-  const normalizedTop = Number(top.toFixed(2));
-  const left = Number(((144 - 24 * normalizedScale) / 2).toFixed(2));
-  return `<g transform="translate(${left} ${normalizedTop}) scale(${normalizedScale})" fill="${filled ? accent : "none"}" stroke="${accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${lucide}</g>`;
-}
-
-const KEYCAP_ACCENT: Record<string, string> = {
-  accept: "#7EE787",
-  apps: "#C8A4FF",
-  audit: "#FFD166",
-  "brain-medium": "#C8A4FF",
-  "brain-outline": "#C8A4FF",
-  "branch-add": "#79C0FF",
-  "branch-back": "#79C0FF",
-  branch: "#79C0FF",
-  bolt: "#FFD166",
-  cloud: "#9CD5FE",
-  "cloud-upload": "#9CD5FE",
-  commit: "#79C0FF",
-  confetti: "#7EE787",
-  debug: "#FFD166",
-  deploy: "#9CD5FE",
-  dictate: "#C8A4FF",
-  diff: "#79C0FF",
-  document: "#D9DEE8",
-  download: "#D9DEE8",
-  edit: "#79C0FF",
-  enter: "#7EE787",
-  explain: "#C8A4FF",
-  fix: "#FF7B72",
-  folder: "#9CD5FE",
-  "folder-plus": "#9CD5FE",
-  goal: "#FFD166",
-  "new-chat": "#79C0FF",
-  merge: "#79C0FF",
-  optimize: "#7EE787",
-  play: "#7EE787",
-  push: "#79C0FF",
-  refactor: "#79C0FF",
-  reject: "#FF7B72",
-  release: "#7EE787",
-  search: "#D9DEE8",
-  send: "#7EE787",
-  settings: "#D9DEE8",
-  sidebar: "#D9DEE8",
-  skills: "#C8A4FF",
-  terminal: "#D9DEE8",
-  tests: "#FFD166",
-  trash: "#FF7B72",
-  undo: "#79C0FF",
-  sessions: "#C8A4FF",
-  summarize: "#D9DEE8",
-  yeet: "#9CD5FE",
-  yolo: "#FFD166",
-};
-
-const DETAILED_KEYCAP_ICONS = new Set([
-  "brain-medium",
-  "brain-outline",
-  "confetti",
-  "debug",
-  "refactor",
-  "settings",
-]);
-
-function wordmarkGraphic(icon: "yeet" | "yolo", accent: string): string {
-  const wordmark = WORDMARK_PATHS[icon];
-  const scale = Math.min(108 / wordmark.width, 58 / wordmark.height);
-  const renderedWidth = wordmark.width * scale;
-  const renderedHeight = wordmark.height * scale;
-  const left = Number(((144 - renderedWidth) / 2).toFixed(2));
-  const top = Number((18 + (58 - renderedHeight) / 2).toFixed(2));
-  const normalizedScale = Number(scale.toFixed(4));
-  return `<g>
-    <path d="${wordmark.d}" fill="#05070A" opacity=".75" transform="translate(${left + 2.2} ${top + 3.2}) scale(${normalizedScale})"/>
-    <path d="${wordmark.d}" fill="#F7F9FC" transform="translate(${left} ${top}) scale(${normalizedScale})"/>
-    <rect x="28" y="82" width="88" height="4" rx="2" fill="${accent}"/>
-    <rect x="28" y="82" width="24" height="4" rx="2" fill="#FFFFFF"/>
-  </g>`;
-}
-
-export function commandKeySvg(
-  label: string,
-  accent = "#2F81F7",
-  icon = "command",
-  modeState?: "ACTIVE" | "OFF",
-): string {
-  const [first, second] = titleLines(label);
-  const stateMarkup = modeState
-    ? `<rect x="41" y="14" width="62" height="20" rx="10" fill="${modeState === "ACTIVE" ? "#35C759" : "#6C7480"}"/>
-       <text x="72" y="28" text-anchor="middle" fill="#0B0D10" font-family="-apple-system,system-ui,sans-serif" font-size="11" font-weight="800">${modeState}</text>`
-    : "";
-  const glyph =
-    icon === "compact"
-      ? `<circle cx="72" cy="56" r="34" fill="${accent}"/>
-         ${commandIcon(icon, "#090B0F", 26, 2.55)}`
-      : commandIcon(
-          icon,
-          accent,
-          modeState ? 39 : 18,
-          modeState ? 2.55 : 3.15,
-          icon === "fast" && modeState === "ACTIVE",
-        );
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
-    <rect width="144" height="144" fill="#090B0F"/>
-    ${stateMarkup}
-    ${glyph}
-    <text x="72" y="${second ? 116 : 122}" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${second ? WRAPPED_LABEL_SIZE : PRIMARY_LABEL_SIZE}" font-weight="750">${escapeXml(first)}</text>
-    ${second ? `<text x="72" y="133" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${WRAPPED_LABEL_SIZE}" font-weight="750">${escapeXml(second)}</text>` : ""}
-  </svg>`;
-}
-
-export type ApprovalDisplayMode =
-  CodexApprovalMode | AvailabilityReason | "cycle";
-
-const APPROVAL_VISUALS: Record<
-  ApprovalDisplayMode,
-  { accent: string; label: string }
-> = {
-  cycle: { accent: "#79C0FF", label: "Cycle" },
-  ask: { accent: "#79C0FF", label: "Ask" },
-  approve: { accent: "#7EE787", label: "Approve" },
-  yolo: { accent: "#FFD166", label: "YOLO" },
-  custom: { accent: "#C8A4FF", label: "Custom" },
-  "no-focus": { accent: "#6C7480", label: "No Chat" },
-  "codex-background": { accent: "#6C7480", label: "Background" },
-  accessibility: { accent: "#FF7373", label: "Access" },
-  stale: { accent: "#6C7480", label: "Stale" },
-  "unsupported-schema": { accent: "#FF7373", label: "Unsupported" },
-  timeout: { accent: "#FF7373", label: "Timeout" },
-  "target-mismatch": { accent: "#FF7373", label: "Wrong Chat" },
-  busy: { accent: "#FFD166", label: "Busy" },
-  "not-exposed": { accent: "#6C7480", label: "No Data" },
-};
 
 // The full-bleed stripe identifies the provider. Reserve the meter and
 // shield colors for capacity and permission state, including warnings.
@@ -279,192 +27,61 @@ export const PROVIDER_ACCENT = {
   claude: "#FFB59E",
   codex: "#33D9FF",
   antigravity: "#D08AFF",
+  openrouter: "#8FA3FF",
+  neutral: "#B8C0CC",
 } as const;
 
-function providerHeader(
-  heading: string,
-  accent: string,
-  baseline = 34,
-): string {
-  const size = heading.length > 12 ? 12 : 14;
+export const POOL_ACCENT: Record<PoolName, string> = {
+  claude: PROVIDER_ACCENT.claude,
+  codex: PROVIDER_ACCENT.codex,
+  gemini: PROVIDER_ACCENT.antigravity,
+  "agy-3p": PROVIDER_ACCENT.antigravity,
+  openrouter: PROVIDER_ACCENT.openrouter,
+  cursor: PROVIDER_ACCENT.neutral,
+};
+
+function providerHeader(heading: string, accent: string): string {
+  const size =
+    heading.length > 12
+      ? Number(Math.min(12, 162 / heading.length).toFixed(1))
+      : 14;
   return `<rect width="144" height="6" fill="${accent}"/>
-    <text x="72" y="${baseline}" text-anchor="middle" fill="${accent}" font-family="-apple-system,system-ui,sans-serif" font-size="${size}" font-weight="750" letter-spacing=".25">${escapeXml(heading)}</text>`;
+    <text x="72" y="34" text-anchor="middle" fill="${accent}" font-family="-apple-system,system-ui,sans-serif" font-size="${size}" font-weight="750" letter-spacing=".25">${escapeXml(heading)}</text>`;
 }
 
-export function approvalKeySvg(mode: ApprovalDisplayMode): string {
-  const { label, accent } = APPROVAL_VISUALS[mode];
-  return permissionKeySvg("codex", label, "Permissions", accent);
-}
+const TONE_COLOR: Record<MeterView["tone"], string> = {
+  ok: "#35C759",
+  warn: "#F4B740",
+  low: "#F85149",
+  dim: "#AAB3BF",
+};
 
-const MODE_ACCENT: [RegExp, string][] = [
-  [/^bypass/i, "#FFD166"],
-  [/accept/i, "#7EE787"],
-  [/^plan/i, "#C8A4FF"],
-  [/^auto/i, "#E7A589"],
-  [/^(manual|ask|review|request)/i, "#79C0FF"],
-  [/^turbo/i, "#FFD166"],
-  [/^default/i, "#7EE787"],
-];
-
-/** Shared shield, mode and status baselines for all three permission keys. */
-export function permissionKeySvg(
-  provider: keyof typeof PROVIDER_ACCENT | "auto",
-  mode: string,
-  caption = "Permissions",
-  stateColor?: string,
-): string {
-  const heading = provider === "antigravity" ? "AGY" : provider.toUpperCase();
-  const stripe = provider === "auto" ? "#B8C0CC" : PROVIDER_ACCENT[provider];
-  const name = mode.replace(/ (permissions|mode)$/i, "").trim() || "No Data";
-  const words = name.split(/\s+/);
-  let lines = [name];
-  const widest = (candidate: string[]) =>
-    Math.max(...candidate.map((line) => line.length));
-  for (let i = 1; name.length > 9 && i < words.length; i++) {
-    const split = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
-    if (widest(split) < widest(lines)) lines = split;
-  }
-  const two = lines.length === 2;
-  const advance = name === name.toUpperCase() ? 0.76 : 0.63;
-  const size = Math.min(
-    two ? 19 : 25,
-    Math.floor(120 / (advance * widest(lines))),
-  );
-  const accent =
-    stateColor ??
-    MODE_ACCENT.find(([pattern]) => pattern.test(name))?.[1] ??
-    "#AAB3BF";
-  const text = lines
-    .map(
-      (line, index) =>
-        `<text x="72" y="${two ? 92 + index * 20 : 104}" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${size}" font-weight="800">${escapeXml(line)}</text>`,
-    )
-    .join("");
+/** A usage meter: name, amount left, bar, and time to reset or age. */
+export function meterKeySvg(view: MeterView, accent: string): string {
+  const { heading, value, footer, bar, tone } = view;
+  const color = TONE_COLOR[tone];
+  const size =
+    value.length <= 3
+      ? 40
+      : value.length <= 4
+        ? 36
+        : value.length <= 5 || (value.length === 6 && value.includes(" "))
+          ? 30
+          : Math.min(22, Number((160 / value.length).toFixed(1)));
+  // Long footers, such as "7D · RESET PASSED", must stay off the key's edge.
+  const footerSize = Math.min(12, 168 / (footer.length || 1)).toFixed(1);
+  const text = tone === "dim" ? "#C6CCD5" : "#FFFFFF";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
     <rect width="144" height="144" fill="#090B0F"/>
-    ${providerHeader(heading, stripe, 28)}
-    ${commandIcon("shield", accent, 31, 1.82)}
-    ${text}
-    <text x="72" y="130" text-anchor="middle" fill="#B8C0CC" font-family="-apple-system,system-ui,sans-serif" font-size="13" font-weight="700">${escapeXml(caption)}</text>
-  </svg>`;
-}
-
-/**
- * Dedicated Codex Micro reference-key renderer.  Command buttons can trade
- * space between an icon and a label; the keycap pages cannot.  This reserves
- * a hard icon zone (y=20..82) and a hard two-line caption zone (y=102..126),
- * which keeps every one of the 32 caps legible at 72px hardware resolution.
- */
-export function keycapSvg(
-  label: string,
-  description: string,
-  icon: string,
-): string {
-  const wordmark =
-    icon === "yeet" || icon === "yolo"
-      ? wordmarkGraphic(icon, KEYCAP_ACCENT[icon] ?? "#D9DEE8")
-      : undefined;
-  const title = label.length > 12 ? `${label.slice(0, 11)}…` : label;
-  const subtitle =
-    description.length > 14 ? `${description.slice(0, 13)}…` : description;
-  const accent = KEYCAP_ACCENT[icon] ?? "#AAB3BF";
-  const iconScale = DETAILED_KEYCAP_ICONS.has(icon) ? 2.65 : 3;
-  const iconTop = DETAILED_KEYCAP_ICONS.has(icon) ? 18 : 15;
-  const glyph =
-    wordmark ??
-    (icon === "commit"
-      ? `<circle cx="72" cy="52" r="34" fill="${accent}"/>
-         ${commandIcon(icon, "#090B0F", 22, 2.5)}`
-      : commandIcon(icon, accent, iconTop, iconScale));
-  const caption = wordmark
-    ? `<text x="72" y="126" text-anchor="middle" fill="#D5DAE2" font-family="-apple-system,system-ui,sans-serif" font-size="${SECONDARY_LABEL_SIZE}" font-weight="700">${escapeXml(subtitle)}</text>`
-    : subtitle
-      ? `<text x="72" y="109" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${PRIMARY_LABEL_SIZE}" font-weight="750">${escapeXml(title)}</text>
-         <text x="72" y="127" text-anchor="middle" fill="#8D97A5" font-family="-apple-system,system-ui,sans-serif" font-size="${SECONDARY_LABEL_SIZE}" font-weight="700">${escapeXml(subtitle)}</text>`
-      : `<text x="72" y="122" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${PRIMARY_LABEL_SIZE}" font-weight="750">${escapeXml(title)}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
-    <rect width="144" height="144" fill="#090B0F"/>
-    ${glyph}
-    ${caption}
-  </svg>`;
-}
-
-/** Positive account-level hint; never implies a reset type or exact count. */
-export function resetAvailabilityKeySvg(): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
-    <rect width="144" height="144" fill="#090B0F"/>
-    ${providerHeader("CLAUDE", PROVIDER_ACCENT.claude)}
-    <text x="72" y="73" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="24" font-weight="800">RESETS</text>
-    <text x="72" y="100" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="20" font-weight="800">AVAILABLE</text>
-    <text x="72" y="127" text-anchor="middle" fill="#9DA5B2" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="750">CACHED STATUS</text>
-  </svg>`;
-}
-
-export function usageKeySvg(
-  snapshot: UsageSnapshot | undefined,
-  mode: "weekly" | "resets" = "weekly",
-  now = Date.now(),
-  labels: {
-    heading?: string;
-    footer?: string;
-    accent?: string;
-    resetPrefix?: string;
-  } = {},
-): string {
-  const used = Math.round(snapshot?.usedPercent ?? 0);
-  const remaining = Math.max(0, 100 - used);
-  const stale = snapshot?.cached && now - snapshot.observedAt > 60 * 60 * 1000;
-  const color = stale
-    ? "#F4B740"
-    : snapshot === undefined
-      ? "#AAB3BF"
-      : used >= 90
-        ? "#F85149"
-        : used >= 70
-          ? "#F4B740"
-          : "#35C759";
-  const resetMs = snapshot?.resetsAt
-    ? Math.max(0, snapshot.resetsAt * 1000 - now)
-    : undefined;
-  const reset =
-    resetMs === undefined
-      ? "NO DATA"
-      : resetMs >= 24 * 60 * 60 * 1000
-        ? `${Math.ceil(resetMs / (24 * 60 * 60 * 1000))}D`
-        : `${Math.max(1, Math.ceil(resetMs / (60 * 60 * 1000)))}H`;
-  const mainValue =
-    mode === "resets"
-      ? snapshot?.resetsAvailable === undefined
-        ? "NO DATA"
-        : String(snapshot.resetsAvailable)
-      : snapshot
-        ? `${remaining}%`
-        : "NO DATA";
-  const heading =
-    labels.heading ?? (mode === "resets" ? "CODEX RESETS" : "CODEX LEFT");
-  const footer =
-    labels.footer ??
-    (snapshot?.cached
-      ? stale
-        ? "STALE"
-        : "CACHED"
-      : mode === "resets"
-        ? "AVAILABLE"
-        : snapshot && resetMs !== undefined
-          ? `${labels.resetPrefix ?? "RESET"} ${reset}`
-          : "");
-  const valueSize =
-    mainValue === "NO DATA" ? 22 : mainValue === "100%" ? 36 : 40;
-  const barWidth =
-    snapshot && mode === "weekly" ? Math.round(104 * (remaining / 100)) : 0;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
-    <rect width="144" height="144" fill="#090B0F"/>
-    ${providerHeader(heading, labels.accent ?? PROVIDER_ACCENT.codex)}
-    <text x="72" y="82" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${valueSize}" font-weight="800">${mainValue}</text>
-    <rect x="20" y="96" width="104" height="8" rx="4" fill="#2B313B"/>
-    <rect x="20" y="96" width="${barWidth}" height="8" rx="4" fill="${color}"/>
-    <text x="72" y="127" text-anchor="middle" fill="${color}" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="750" letter-spacing=".35">${escapeXml(footer)}</text>
+    ${providerHeader(heading, accent)}
+    <text x="72" y="82" text-anchor="middle" fill="${text}" font-family="-apple-system,system-ui,sans-serif" font-size="${size}" font-weight="800">${escapeXml(value)}</text>
+    ${
+      bar === null
+        ? ""
+        : `<rect x="20" y="96" width="104" height="8" rx="4" fill="#2B313B"/>
+    <rect x="20" y="96" width="${Math.round(104 * bar)}" height="8" rx="4" fill="${color}"/>`
+    }
+    <text x="72" y="127" text-anchor="middle" fill="${color}" font-family="-apple-system,system-ui,sans-serif" font-size="${footerSize}" font-weight="750" letter-spacing=".35">${escapeXml(footer)}</text>
   </svg>`;
 }
 
@@ -475,8 +92,6 @@ export function contextKeySvg(
     heading?: string;
     accent?: string;
     footer?: string;
-    usedTokens?: number;
-    unavailableValue?: string;
   } = {},
 ): string {
   const percentOnly =
@@ -490,7 +105,6 @@ export function contextKeySvg(
         : snapshot && mode === "remaining"
           ? "LEFT"
           : undefined);
-  const tokensOnly = !snapshot ? labels.usedTokens : undefined;
   const known = snapshot !== undefined;
   const remaining = snapshot?.remainingPercent ?? 0;
   const used = Math.max(0, 100 - remaining);
@@ -505,15 +119,12 @@ export function contextKeySvg(
   const usedValue = compact[0] ?? "--";
   const maxValue = compact[1] ?? "--";
   const barWidth = snapshot ? Math.round(104 * (used / 100)) : 0;
-  const valueMarkup =
-    tokensOnly !== undefined
-      ? `<text x="72" y="88" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${compactTokenCount(tokensOnly).length > 4 ? 32 : 36}" font-weight="800">${compactTokenCount(tokensOnly)}</text>`
-      : !known
-        ? `<text x="72" y="82" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${(labels.unavailableValue?.length ?? 0) > 8 ? 15 : 21}" font-weight="800">${escapeXml(labels.unavailableValue ?? "NO DATA")}</text>`
-        : mode === "exact" && !percentOnly
-          ? `<text x="72" y="65" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="24" font-weight="800">${usedValue} <tspan fill="#9DA5B2" font-size="10" font-weight="700">USED</tspan></text>
+  const valueMarkup = !known
+    ? `<text x="72" y="82" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="21" font-weight="800">NO DATA</text>`
+    : mode === "exact" && !percentOnly
+      ? `<text x="72" y="65" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="24" font-weight="800">${usedValue} <tspan fill="#9DA5B2" font-size="10" font-weight="700">USED</tspan></text>
          <text x="72" y="88" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="21" font-weight="750">${maxValue} <tspan fill="#9DA5B2" font-size="10" font-weight="700">MAX</tspan></text>`
-          : `<text x="72" y="82" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${remaining === 100 ? 36 : 38}" font-weight="800">${remaining}%</text>`;
+      : `<text x="72" y="82" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${remaining === 100 ? 36 : 38}" font-weight="800">${remaining}%</text>`;
   const heading =
     labels.heading ??
     (mode === "exact" && known && !percentOnly
@@ -524,65 +135,147 @@ export function contextKeySvg(
     <rect width="144" height="144" fill="#090B0F"/>
     ${providerHeader(heading, labels.accent ?? PROVIDER_ACCENT.codex)}
     ${valueMarkup}
-    ${
-      tokensOnly !== undefined
-        ? ""
-        : `<rect x="20" y="96" width="104" height="8" rx="4" fill="#2B313B"/>
-    <rect x="20" y="96" width="${barWidth}" height="8" rx="4" fill="${color}"/>`
-    }
+    <rect x="20" y="96" width="104" height="8" rx="4" fill="#2B313B"/>
+    <rect x="20" y="96" width="${barWidth}" height="8" rx="4" fill="${color}"/>
     ${footer ? `<text x="72" y="127" text-anchor="middle" fill="#B8C0CC" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="750">${escapeXml(footer)}</text>` : ""}
   </svg>`;
 }
 
-export function healthKeySvg(
-  component: string,
-  value: string,
-  healthy: boolean,
+const DAYWARD_WORDMARK_D =
+  "M96 0L96 687L464 687Q590 687 680.5 647.5Q771 608 819.5 531.5Q868 455 868 343Q868 232 819.5 155.5Q771 79 680.5 39.5Q590 0 464 0ZM252 129L455 129Q509 129 555 142Q601 155 635.5 180Q670 205 688.5 243.5Q707 282 707 332L707 355Q707 405 688.5 443.5Q670 482 635.5 507Q601 532 555 545Q509 558 455 558L252 558Z M1181.96 -12Q1134.96 -12 1093.96 -4.5Q1052.96 3 1022.96 20.5Q992.96 38 975.46 68Q957.96 98 957.96 143Q957.96 207 992.96 243Q1027.96 279 1091.96 295Q1155.96 311 1241.46 315Q1326.96 319 1426.96 319L1426.96 340Q1426.96 374 1410.46 394Q1393.96 414 1359.96 422.5Q1325.96 431 1270.96 431Q1226.96 431 1193.46 425Q1159.96 419 1140.96 407Q1121.96 395 1121.96 377L1121.96 366L979.96 366Q978.96 370 978.46 373.5Q977.96 377 977.96 382Q977.96 430 1012.46 465Q1046.96 500 1113.96 519.5Q1180.96 539 1281.96 539Q1374.96 539 1438.96 522Q1502.96 505 1535.96 466Q1568.96 427 1568.96 361L1568.96 136Q1568.96 117 1576.46 107Q1583.96 97 1602.96 97L1653.96 97L1653.96 5Q1643.96 1 1616.96 -5.5Q1589.96 -12 1557.96 -12Q1512.96 -12 1487.96 -1Q1462.96 10 1452.46 29Q1441.96 48 1437.96 71L1429.96 71Q1401.96 45 1362.96 26Q1323.96 7 1277.96 -2.5Q1231.96 -12 1181.96 -12ZM1217.96 96Q1248.96 96 1284.96 103Q1320.96 110 1353.46 123Q1385.96 136 1406.46 156Q1426.96 176 1426.96 204L1426.96 231Q1315.96 231 1243.46 223.5Q1170.96 216 1135.46 198Q1099.96 180 1099.96 148Q1099.96 126 1116.96 115Q1133.96 104 1161.46 100Q1188.96 96 1217.96 96Z M1784.96 -198Q1756.96 -198 1733.46 -193.5Q1709.96 -189 1689.96 -182L1689.96 -90L1759.96 -90Q1804.96 -90 1831.96 -79.5Q1858.96 -69 1875.46 -49.5Q1891.96 -30 1906.96 0L1648.96 527L1803.96 527L1916.96 273Q1925.96 255 1936.96 229Q1947.96 203 1959.96 176Q1971.96 149 1980.96 129L1988.96 129Q1988.96 130 1994.46 145.5Q1999.96 161 2009.46 184Q2018.96 207 2028.96 232Q2038.96 257 2046.96 276L2147.96 527L2296.96 527L2080.96 50Q2054.96 -9 2029.46 -55Q2003.96 -101 1971.46 -133Q1938.96 -165 1893.46 -181.5Q1847.96 -198 1784.96 -198Z M2515.17 0L2301.17 527L2453.17 527L2547.17 270Q2556.17 247 2563.17 225Q2570.17 203 2575.67 185.5Q2581.17 168 2583.17 157L2591.17 157Q2594.17 168 2599.67 185Q2605.17 202 2612.67 224Q2620.17 246 2628.17 268L2714.17 527L2871.17 527L2957.17 268Q2960.17 261 2966.17 242Q2972.17 223 2979.17 200Q2986.17 177 2991.17 157L2999.17 157Q3004.17 175 3011.17 195Q3018.17 215 3024.67 235Q3031.17 255 3035.17 268L3129.17 527L3271.17 527L3057.17 0L2918.17 0L2834.17 243Q2827.17 266 2818.67 290.5Q2810.17 315 2802.67 336.5Q2795.17 358 2790.17 372L2783.17 372Q2778.17 357 2770.67 334Q2763.17 311 2755.17 286.5Q2747.17 262 2740.17 242L2658.17 0Z M3531.65 -12Q3484.65 -12 3443.65 -4.5Q3402.65 3 3372.65 20.5Q3342.65 38 3325.15 68Q3307.65 98 3307.65 143Q3307.65 207 3342.65 243Q3377.65 279 3441.65 295Q3505.65 311 3591.15 315Q3676.65 319 3776.65 319L3776.65 340Q3776.65 374 3760.15 394Q3743.65 414 3709.65 422.5Q3675.65 431 3620.65 431Q3576.65 431 3543.15 425Q3509.65 419 3490.65 407Q3471.65 395 3471.65 377L3471.65 366L3329.65 366Q3328.65 370 3328.15 373.5Q3327.65 377 3327.65 382Q3327.65 430 3362.15 465Q3396.65 500 3463.65 519.5Q3530.65 539 3631.65 539Q3724.65 539 3788.65 522Q3852.65 505 3885.65 466Q3918.65 427 3918.65 361L3918.65 136Q3918.65 117 3926.15 107Q3933.65 97 3952.65 97L4003.65 97L4003.65 5Q3993.65 1 3966.65 -5.5Q3939.65 -12 3907.65 -12Q3862.65 -12 3837.65 -1Q3812.65 10 3802.15 29Q3791.65 48 3787.65 71L3779.65 71Q3751.65 45 3712.65 26Q3673.65 7 3627.65 -2.5Q3581.65 -12 3531.65 -12ZM3567.65 96Q3598.65 96 3634.65 103Q3670.65 110 3703.15 123Q3735.65 136 3756.15 156Q3776.65 176 3776.65 204L3776.65 231Q3665.65 231 3593.15 223.5Q3520.65 216 3485.15 198Q3449.65 180 3449.65 148Q3449.65 126 3466.65 115Q3483.65 104 3511.15 100Q3538.65 96 3567.65 96Z M4064.65 0L4064.65 527L4177.65 527L4188.65 434L4196.65 434Q4208.65 462 4229.65 486Q4250.65 510 4282.15 524.5Q4313.65 539 4352.65 539Q4371.65 539 4389.15 536.5Q4406.65 534 4420.65 529L4420.65 406L4350.65 406Q4310.65 406 4283.15 393Q4255.65 380 4238.65 357Q4221.65 334 4213.65 306.5Q4205.65 279 4205.65 250L4205.65 0Z M4729 -12Q4648 -12 4587.5 18Q4527 48 4493.5 109.5Q4460 171 4460 263Q4460 357 4493 418Q4526 479 4584.5 509Q4643 539 4722 539Q4762 539 4800 530Q4838 521 4869 503.5Q4900 486 4922 461L4930 461L4930 724L5071 724L5071 0L4957 0L4945 83L4937 83Q4899 31 4846.5 9.5Q4794 -12 4729 -12ZM4767 106Q4818 106 4854.5 123.5Q4891 141 4910.5 175.5Q4930 210 4930 259L4930 267Q4930 305 4919 333.5Q4908 362 4886.5 381Q4865 400 4834 410.5Q4803 421 4765 421Q4715 421 4679 403.5Q4643 386 4623.5 352.5Q4604 319 4604 271L4604 256Q4604 208 4624 174Q4644 140 4680 123Q4716 106 4767 106Z";
+
+function daywardEmblem(
+  x: number,
+  y: number,
+  scale: number,
+  clipId: string,
 ): string {
-  const color = healthy ? "#35C759" : "#FF7373";
-  const display = value.toUpperCase().trim() || "NO DATA";
-  const size = Math.min(15, Math.floor(158 / Math.max(1, display.length)));
+  return `<g transform="translate(${x} ${y}) scale(${scale})">
+    <defs><clipPath id="${clipId}"><circle cx="50" cy="50" r="42"/></clipPath></defs>
+    <g clip-path="url(#${clipId})">
+      <rect width="100" height="62" fill="#2443C4"/>
+      <circle cx="50" cy="56" r="26" fill="#E06A42"/>
+      <rect y="44" width="100" height="2" fill="#2443C4"/>
+      <rect y="50" width="100" height="3" fill="#2443C4"/>
+      <rect y="56" width="100" height="4" fill="#2443C4"/>
+      <rect y="62" width="100" height="38" fill="#7A95EE"/>
+    </g>
+  </g>`;
+}
+
+/** Dayward brand key: sunrise emblem + wordmark, toggling to "from daywardai.com" on tap. */
+export function daywardKeySvg(showUrl = false): string {
+  if (showUrl) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+    <rect width="144" height="144" fill="#090B0F"/>
+    <rect width="144" height="6" fill="#7A95EE"/>
+    ${daywardEmblem(58, 22, 0.28, "dw-sm")}
+    <text x="72" y="72" text-anchor="middle" fill="#9DA5B2" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="750" letter-spacing="1.2">FROM</text>
+    <text x="72" y="96" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="14" font-weight="800">daywardai.com</text>
+    <rect x="46" y="110" width="52" height="3" rx="1.5" fill="#E06A42"/>
+  </svg>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
     <rect width="144" height="144" fill="#090B0F"/>
-    <circle cx="72" cy="52" r="27" fill="none" stroke="${color}" stroke-width="8"/>
-    <path d="M55 52h10l6-14 9 29 7-15h10" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="72" y="103" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,system-ui,sans-serif" font-size="${size}" font-weight="800">${escapeXml(display)}</text>
-    <text x="72" y="124" text-anchor="middle" fill="#B8C0CC" font-family="-apple-system,system-ui,sans-serif" font-size="12" font-weight="700">${escapeXml(component.toUpperCase())}</text>
+    <rect width="144" height="6" fill="#7A95EE"/>
+    ${daywardEmblem(36, 18, 0.72, "dw-lg")}
+    <path transform="translate(18 116) scale(0.0209 -0.0209)" fill="#F4F4F1" d="${DAYWARD_WORDMARK_D}"/>
   </svg>`;
 }
 
-/** Touch-strip payload for the shared `$B1` and command dial layouts. */
+export function healthKeySvg(view: MeterView): string {
+  const accent = view.tone === "ok" ? "#35C759" : "#FF7373";
+  return meterKeySvg(view, accent);
+}
+
+/** The layout that every DeckMeter dial selects before it draws. */
+export const DIAL_LAYOUT = "layouts/meter-card-v1.json";
+
+/** Touch-strip payload for `DIAL_LAYOUT`. `title` is reserved by Stream Deck. */
 export interface DialFeedback {
-  title: string;
-  value: string;
-  indicator: { value: number; bar_fill_c: string };
+  "full-canvas": string;
 }
 
-export function dialFailureFeedback(value: string): DialFeedback {
-  return {
-    title: "FAILED",
-    value,
-    indicator: { value: 0, bar_fill_c: "#FF453A" },
-  };
+/** A key's footer, shortened to fit the pill beside the name. */
+function pillText(footer: string): string {
+  return footer
+    .replace(/^RESETS IN (?=\d)/, "RESETS ")
+    .replace(/^WEEKLY · /, "7D · ")
+    .replace(/^5-HR · /, "5H · ")
+    .replace(/^BALANCE · /, "BAL · ")
+    .replace(/^KEY LIMIT · /, "KEY · ")
+    .replace(/^SPENT TODAY · /, "TODAY · ")
+    .replace(/^THIS WEEK · /, "WEEK · ")
+    .replace(/^THIS MONTH · /, "MONTH · ")
+    .replace(/ · (\d+[MHD]) OLD$/, " · $1")
+    .replace("RESET PASSED", "RESET")
+    .replace("ESTIMATED", "EST");
 }
 
-export function statusIndicator(status: AgentStatus): {
-  value: number;
-  bar_fill_c: string;
-} {
-  return {
-    value:
-      status === "off"
-        ? 0
-        : status === "idle"
-          ? 15
-          : status === "thinking"
-            ? 45
-            : status === "running"
-              ? 60
-              : status === "unread"
-                ? 80
-                : 100,
-    bar_fill_c: STATUS_COLOR[status],
-  };
+/** Close enough to the system font's bold capitals to place the pill. */
+const textWidth = (text: string, size: number): number =>
+  [...text].reduce(
+    (sum, character) => sum + (/[ ·.]/.test(character) ? 0.34 : 0.76),
+    0,
+  ) * size;
+
+/**
+ * The meter key as a 200 × 100 card: the same colors, type and bar. It uses
+ * only plain shapes, so every Stream Deck SVG renderer can draw it.
+ */
+export function dialCardSvg(
+  view: MeterView,
+  accent: string,
+  hint = "",
+): string {
+  const { value, footer, bar, tone } = view;
+  const heading = view.heading.replace(/ LEFT$/, "");
+  const pill = pillText(footer);
+  const pillSize = 10;
+  const pillWidth = pill ? Math.ceil(textWidth(pill, pillSize)) + 10 : 0;
+  const room = 172 - (pill ? pillWidth + 6 : 0);
+  const headingSize = Math.min(
+    13,
+    (13 * room) / textWidth(heading, 13),
+  ).toFixed(1);
+  const color = TONE_COLOR[tone];
+  const pillColor = tone === "ok" ? "#C9D1DB" : color;
+  const amount = /^[$\d]/.test(value);
+  const size = amount
+    ? value.length <= 6
+      ? 36
+      : 30
+    : Math.min(26, Number((220 / Math.max(1, value.length)).toFixed(1)));
+  const fill =
+    bar === null || bar <= 0 ? 0 : Math.max(8, Math.round(172 * bar));
+  const font = 'font-family="-apple-system,system-ui,sans-serif"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+    <rect width="200" height="100" fill="#000000"/>
+    <rect x="3.5" y="2.5" width="193" height="95" rx="10" fill="#10141B" stroke="#2A313C"/>
+    <path d="M4.5 7A10.5 10.5 0 0 1 13.5 2H186.5A10.5 10.5 0 0 1 195.5 7Z" fill="${accent}"/>
+    <text x="14" y="27" fill="${accent}" ${font} font-size="${headingSize}" font-weight="800" letter-spacing=".2">${escapeXml(heading)}</text>
+    ${
+      pill
+        ? `<rect x="${186 - pillWidth}" y="13" width="${pillWidth}" height="19" rx="9.5" fill="#222934"/>
+    <text x="${186 - pillWidth / 2}" y="26" text-anchor="middle" fill="${pillColor}" ${font} font-size="${pillSize}" font-weight="750">${escapeXml(pill)}</text>`
+        : ""
+    }
+    <text x="14" y="${amount ? 68 : 65}" fill="${tone === "dim" ? "#C6CCD5" : "#FFFFFF"}" ${font} font-size="${size}" font-weight="800">${escapeXml(value)}</text>
+    ${
+      bar === null
+        ? hint
+          ? `<text x="14" y="85" fill="#9DA5B2" ${font} font-size="11" font-weight="700" letter-spacing=".25">${escapeXml(hint)}</text>`
+          : ""
+        : `<rect x="14" y="80" width="172" height="8" rx="4" fill="#2B313B"/>
+    <rect x="14" y="80" width="${fill}" height="8" rx="4" fill="${color}"/>`
+    }
+  </svg>`;
+}
+
+export function meterFeedback(
+  view: MeterView,
+  accent: string,
+  hint?: string,
+): DialFeedback {
+  return { "full-canvas": svgDataUrl(dialCardSvg(view, accent, hint)) };
 }

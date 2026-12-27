@@ -1,5 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { format } from "prettier";
 
 const root = resolve(".");
@@ -20,31 +20,42 @@ rootManifest.Pages.Pages = contract.pages.map((page) => page.id);
 rootManifest.Pages.Current = contract.pages[0].id;
 
 await writeExpected(rootManifestPath, rootManifest);
-for (const page of contract.pages) {
-  const manifestPath = join(sourceRoot, "Profiles", page.id, "manifest.json");
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const keypad = manifest.Controllers.find(
-    (controller) => controller.Type === "Keypad",
-  );
-  if (!keypad) throw new Error(`Page ${page.id} has no Keypad controller.`);
-  manifest.Name = page.name;
-  keypad.Actions = Object.fromEntries(
-    page.keys.map((key) => [
-      key.position,
-      {
-        ActionID: key.actionId,
-        LinkedTitle: false,
-        Name: key.name,
-        Resources: null,
-        Settings: key.settings,
-        State: 0,
-        States: [{ Image: "", TitleAlignment: "bottom" }],
-        UUID: key.uuid,
-      },
+const action = (entry) => ({
+  ActionID: entry.actionId,
+  LinkedTitle: false,
+  Name: entry.name,
+  Resources: null,
+  Settings: entry.settings,
+  State: 0,
+  States: [{ Image: "", TitleAlignment: "bottom" }],
+  UUID: entry.uuid,
+});
+const COLUMNS = contract.pages[0].columns;
+const byPosition = (entries) =>
+  Object.fromEntries(
+    entries.map((entry, index) => [
+      `${index % COLUMNS},${Math.floor(index / COLUMNS)}`,
+      action(entry),
     ]),
   );
-  await writeExpected(manifestPath, manifest);
-}
+const pagePath = (id) => join(sourceRoot, "Profiles", id, "manifest.json");
+await writeExpected(pagePath(rootManifest.Pages.Default), {
+  Controllers: [
+    { Actions: null, Type: "Keypad" },
+    { Actions: null, Type: "Encoder" },
+  ],
+  Icon: "",
+  Name: "",
+});
+for (const page of contract.pages)
+  await writeExpected(pagePath(page.id), {
+    Controllers: [
+      { Actions: byPosition(page.keys), Type: "Keypad" },
+      { Actions: byPosition(contract.dials), Type: "Encoder" },
+    ],
+    Icon: "",
+    Name: page.name,
+  });
 
 if (check) {
   console.log(
@@ -56,11 +67,12 @@ if (check) {
 
 async function writeExpected(path, value) {
   const expected = await format(JSON.stringify(value), { parser: "json" });
-  const actual = await readFile(path, "utf8");
   if (check) {
+    const actual = await readFile(path, "utf8").catch(() => undefined);
     if (actual !== expected)
       throw new Error(`${path} is stale; run npm run profile:generate.`);
     return;
   }
+  await mkdir(dirname(path), { recursive: true });
   await writeFile(path, expected);
 }

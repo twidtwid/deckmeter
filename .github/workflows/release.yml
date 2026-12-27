@@ -32,23 +32,15 @@ jobs:
           path: ~/Library/Caches/Homebrew
           key: brew-${{ runner.os }}-librsvg-imagemagick
 
-      - name: Cache Swift module cache
-        uses: actions/cache@v6
-        with:
-          path: .cache/clang-modules
-          key: swift-modules-${{ runner.os }}-${{ hashFiles('native/*.swift') }}
-
       - name: Install visual QA tools
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew install librsvg imagemagick
 
       - name: Build verified release artifacts
-        env:
-          CLANG_MODULE_CACHE_PATH: ${{ github.workspace }}/.cache/clang-modules
         run: npm run release:bundle
 
-      - name: Stage draft for signed helper verification
+      - name: Stage draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -62,12 +54,9 @@ jobs:
             dist/streamdeckcodex-stream-deck.streamDeckProfile \
             dist/streamdeckcodex-mini.streamDeckProfile \
             dist/streamdeckcodex-neo.streamDeckProfile \
+            dist/streamdeckcodex-galleon.streamDeckProfile \
             dist/streamdeckcodex-xl.streamDeckProfile \
             dist/streamdeckcodex-plus.streamDeckProfile \
-            dist/streamdeckai-stream-deck.streamDeckProfile \
-            dist/streamdeckai-mini.streamDeckProfile \
-            dist/streamdeckai-neo.streamDeckProfile \
-            dist/streamdeckai-xl.streamDeckProfile \
-            dist/streamdeckai-plus.streamDeckProfile \
+            dist/deckmeter.mjs \
             dist/SHA256SUMS.txt \
             "${flags[@]}"

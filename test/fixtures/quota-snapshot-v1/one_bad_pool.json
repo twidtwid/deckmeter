@@ -1,0 +1,131 @@
+{
+  "now": "2026-01-01T12:00:00Z",
+  "input": {
+    "v": 1,
+    "at": "2026-01-01T11:59:45Z",
+    "pools": {
+      "gemini": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T11:59:45Z",
+        "limit_reached": false,
+        "windows": [
+          {
+            "id": "gemini-weekly",
+            "remaining": 0.71,
+            "resets_at": "2026-01-02T05:00:00Z",
+            "length_s": 604800
+          },
+          {
+            "id": "gemini-5h",
+            "remaining": 0.72,
+            "resets_at": "2026-01-01T16:00:00Z",
+            "length_s": 18000
+          }
+        ]
+      },
+      "agy-3p": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T11:59:45Z",
+        "limit_reached": false,
+        "windows": [
+          {
+            "id": "3p-weekly",
+            "remaining": 1.0,
+            "resets_at": null,
+            "length_s": 604800
+          },
+          {
+            "id": "3p-5h",
+            "remaining": 1.0,
+            "resets_at": null,
+            "length_s": 18000
+          }
+        ]
+      },
+      "codex": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T09:00:00Z",
+        "limit_reached": false,
+        "windows": [
+          {
+            "id": "7d",
+            "remaining": 1.2,
+            "resets_at": "2026-01-08T08:00:00Z",
+            "length_s": 604800
+          }
+        ]
+      },
+      "claude": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T11:50:00Z",
+        "limit_reached": false,
+        "windows": [
+          {
+            "id": "7d",
+            "remaining": 0.62,
+            "resets_at": "2026-01-03T10:00:00Z",
+            "length_s": 604800
+          }
+        ]
+      },
+      "openrouter": {
+        "state": "fresh",
+        "sampled_at": "2026-01-01T11:59:45Z",
+        "limit_reached": false,
+        "usd_left": 18.4,
+        "usd_per_day": 0.45
+      }
+    }
+  },
+  "expect": {
+    "pools": {
+      "gemini": {
+        "missing": false,
+        "windows": [
+          {
+            "remaining": 0.71,
+            "assumed_reset": false
+          },
+          {
+            "remaining": 0.72,
+            "assumed_reset": false
+          }
+        ]
+      },
+      "agy-3p": {
+        "missing": false,
+        "windows": [
+          {
+            "remaining": 1.0,
+            "assumed_reset": false
+          },
+          {
+            "remaining": 1.0,
+            "assumed_reset": false
+          }
+        ]
+      },
+      "codex": {
+        "missing": true,
+        "windows": []
+      },
+      "claude": {
+        "missing": false,
+        "windows": [
+          {
+            "remaining": 0.62,
+            "assumed_reset": false
+          }
+        ]
+      },
+      "openrouter": {
+        "missing": false,
+        "windows": []
+      },
+      "cursor": {
+        "missing": true,
+        "windows": []
+      }
+    }
+  }
+}
