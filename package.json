@@ -79,7 +79,7 @@
     "test:fast": "vitest run --project unit"
   },
   "dependencies": {
-    "@elgato/streamdeck": "3.0.7"
+    "@elgato/streamdeck": "3.0.9"
   },
   "devDependencies": {
     "@elgato/cli": "1.10.7",
